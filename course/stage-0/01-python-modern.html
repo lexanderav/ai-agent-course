@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Модуль 0.1 — Современный Python для AI-агентов</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <div class="mobile-bar">
+    <span style="font-weight:700;">Модуль 0.1 · Python</span>
+    <button class="mobile-menu-btn" data-menu-toggle>Меню</button>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="sidebar-brand" href="../index.html">
+        <span class="brand-mark">AI</span>
+        <span>AI Agents Course</span>
+      </a>
+
+      <div class="sidebar-progress">
+        <div class="sidebar-progress-top">
+          <span>Прогресс Этапа 0</span>
+          <strong data-progress-text>0 / 4 (0%)</strong>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" data-progress-fill></div>
+        </div>
+      </div>
+
+      <div>
+        <p class="sidebar-section-label">На этом уроке</p>
+        <nav class="toc-list">
+          <a href="#env">1. Окружения: uv и venv</a>
+          <a href="#typing">2. Типизация и Pydantic v2</a>
+          <a href="#asyncio">3. Корутины и asyncio</a>
+          <a href="#io">4. with, pathlib и httpx</a>
+          <a href="#sources">5. Конспекты и источники</a>
+          <a href="#practice">6. Мини-практика</a>
+          <a href="#quiz">7. Блиц-квиз (5 вопросов)</a>
+        </nav>
+      </div>
+
+      <div>
+        <p class="sidebar-section-label">Этап 0 · Модули</p>
+        <nav class="sidebar-nav">
+          <a class="sidebar-link active" data-sidebar-module="0.1" href="01-python-modern.html">
+            <span>0.1 Современный Python</span>
+            <span class="nav-dot"></span>
+          </a>
+          <div class="sidebar-subnav">
+            <a href="01-deep-dive/uv-and-envs.html">Окружения и uv</a>
+            <a href="01-deep-dive/typing-and-pydantic.html">Типизация и Pydantic</a>
+            <a href="01-deep-dive/asyncio-deep-dive.html">Корутины и asyncio</a>
+            <a href="01-deep-dive/pathlib-and-httpx.html">pathlib и httpx</a>
+          </div>
+          <span class="sidebar-link disabled">
+            <span>0.2 Веб, JSON Schema, SSE</span>
+            <span class="nav-dot"></span>
+          </span>
+          <span class="sidebar-link disabled">
+            <span>0.3 Математика для RAG</span>
+            <span class="nav-dot"></span>
+          </span>
+          <span class="sidebar-link disabled">
+            <span>0.4 PostgreSQL и индексы</span>
+            <span class="nav-dot"></span>
+          </span>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <a class="btn" href="../index.html" style="width:100%; text-decoration:none;">← К карте курса</a>
+        <button class="theme-toggle" data-theme-toggle>Светлая тема</button>
+      </div>
+    </aside>
+
+    <main class="main-wrap">
+      <div class="content">
+        <header class="hero">
+          <div class="badges">
+            <span class="badge badge-accent">Этап 0 · Модуль 0.1</span>
+            <span class="badge">~45 мин</span>
+            <span class="badge badge-green">Python 3.12 + uv</span>
+            <span class="badge" data-module-status="0.1">В процессе</span>
+          </div>
+          <h1>Современный Python для разработчика AI-агентов</h1>
+          <p class="hero-lead">
+            Спокойный, цельный учебник без рваных тезисов: мы шаг за шагом разберём всё, что нужно знать в современном Python
+            для написания надёжных AI-агентов — опираясь на ваши знания Java и JavaScript. А к каждому разделу приложена
+            отдельная подробная страница-конспект, собранная из официальной документации.
+          </p>
+        </header>
+
+        <div class="callout callout-env">
+          <div class="callout-title">Ваша локальная среда (проверено)</div>
+          <p>
+            На компьютере уже установлены <strong>Python 3.12.4</strong> (а также 3.11) и менеджер проектов
+            <a class="ext-link" href="https://docs.astral.sh/uv/" target="_blank" rel="noopener noreferrer">uv 0.11.32</a>.
+            Ничего дополнительно ставить не требуется — все примеры ниже и практика запускаются сразу.
+          </p>
+        </div>
+
+        <div class="callout callout-agent">
+          <div class="callout-title">Зачем эти четыре темы нужны именно в AI-агентах?</div>
+          <p>
+            Разработка продакшен-агента — это почти не «магия промптов», а аккуратная системная инженерия вокруг LLM:
+          </p>
+          <ul>
+            <li><strong>Виртуальные окружения и <a class="deep-link" href="01-deep-dive/uv-and-envs.html">uv</a></strong> гарантируют, что агент на ноутбуке, у коллеги и в CI-пайплайне работает на одних и тех же версиях библиотек.</li>
+            <li><strong><a class="deep-link" href="01-deep-dive/typing-and-pydantic.html">Типизация и Pydantic v2</a></strong> превращают непредсказуемый JSON от модели в строго проверенные объекты и сами генерируют JSON Schema для Tool Calling.</li>
+            <li><strong><a class="deep-link" href="01-deep-dive/asyncio-deep-dive.html">Корутины и asyncio</a></strong> позволяют агенту ждать ответы от LLM, баз знаний и внешних API одновременно, не теряя секунды впустую.</li>
+            <li><strong><a class="deep-link" href="01-deep-dive/pathlib-and-httpx.html">pathlib и httpx</a></strong> отвечают за безопасное чтение файлов внутри песочницы и устойчивые сетевые запросы с таймаутами и стримингом.</li>
+          </ul>
+        </div>
+
+        <!-- ===================== SECTION 1 ===================== -->
+        <section class="lesson-section" id="env">
+          <h2><span class="sec-num">01</span> Окружения и зависимости: <code>uv</code> и <code>venv</code></h2>
+          <p>
+            Начнём с фундамента, который часто вызывает путаницу у разработчиков с опытом в JavaScript.
+            В JS у каждого проекта по умолчанию есть собственная папка <code>node_modules</code> — поэтому разные проекты
+            на одном компьютере спокойно используют разные версии одних и тех же пакетов.
+          </p>
+          <p>
+            В Python исторически всё было устроено иначе: когда вы вызываете <code>import some_lib</code>, интерпретатор ищет
+            библиотеку в списке путей <code>sys.path</code>, и по умолчанию все проекты делят <strong>одну общую системную папку</strong>
+            <code>site-packages</code>. Если один старый скрипт требует <code>pydantic 1.x</code>, а новый AI-агент —
+            <code>pydantic 2.x</code>, в общей папке они неизбежно подерутся.
+          </p>
+          <p>
+            Чтобы изолировать проекты друг от друга, в Python создают <strong>виртуальное окружение</strong> — обычно это папка
+            <code>.venv/</code> прямо внутри проекта со своим собственным набором библиотек. Классически для этого служит встроенный модуль
+            <a class="ext-link" href="https://docs.python.org/3/library/venv.html" target="_blank" rel="noopener noreferrer">venv</a>,
+            а в современной разработке главным стандартом стал быстрый менеджер
+            <a class="ext-link" href="https://docs.astral.sh/uv/getting-started/" target="_blank" rel="noopener noreferrer">uv</a>
+            от компании Astral: он берёт на себя и создание <code>.venv</code>, и установку пакетов, и фиксацию точных версий.
+          </p>
+
+          <div class="tabs" data-tabs data-sync="lang">
+            <div class="tab-bar">
+              <button class="tab-btn active" data-tab="py">Python (uv)</button>
+              <button class="tab-btn" data-tab="java">Java (Maven / Gradle)</button>
+              <button class="tab-btn" data-tab="js">JS / TS (npm / pnpm)</button>
+            </div>
+
+            <div class="tab-panel active" data-panel="py">
+              <div class="code-card">
+                <div class="code-header">
+                  <span class="code-label">bash · uv (Python 3.12+)</span>
+                  <button class="copy-btn">Копировать</button>
+                </div>
+                <pre><code data-lang="bash"># 1. Создать новый проект: появятся pyproject.toml, .venv и точка входа
+uv init my-agent
+cd my-agent
+
+# 2. Добавить библиотеки (запишутся в pyproject.toml и зафиксируются в uv.lock)
+uv add pydantic httpx
+
+# 3. Запустить скрипт внутри окружения проекта (активировать .venv вручную не нужно!)
+uv run python main.py
+
+# 4. Разовый эксперимент в одном файле с временной зависимостью
+uv run --with pydantic python demo.py</code></pre>
+              </div>
+              <p class="tab-note">
+                Файл <code>pyproject.toml</code> хранит описание проекта и желаемые зависимости, а <code>uv.lock</code> записывает
+                точное дерево версий (включая вложенные пакеты). Оба файла коммитят в Git, а папку <code>.venv/</code> игнорируют —
+                она за секунду восстанавливается командой <code>uv sync</code>.
+              </p>
+            </div>
+
+            <div class="tab-panel" data-panel="java">
+              <div class="code-card">
+                <div class="code-header">
+                  <span class="code-label">Сравнение с Java</span>
+                  <button class="copy-btn">Копировать</button>
+                </div>
+                <pre><code data-lang="java">// Прямые аналогии с экосистемой JVM:
+// pyproject.toml  <-> pom.xml / build.gradle
+// uv.lock         <-> gradle.lockfile / зафиксированные BOM-версии
+// .venv/          <-> изолированный classpath проекта
+// uv run python   <-> ./gradlew run</code></pre>
+              </div>
+              <p class="tab-note">
+                Раньше в Python для тех же задач приходилось совмещать <code>pyenv</code>, <code>virtualenv</code>, <code>pip</code>
+                и <code>poetry</code>. Сегодня <code>uv</code> заменяет их одной быстрой утилитой.
+              </p>
+            </div>
+
+            <div class="tab-panel" data-panel="js">
+              <div class="code-card">
+                <div class="code-header">
+                  <span class="code-label">Сравнение с JS / TS</span>
+                  <button class="copy-btn">Копировать</button>
+                </div>
+                <pre><code data-lang="javascript">// Прямые аналоги с npm / pnpm:
+// pyproject.toml  <-> package.json
+// uv.lock         <-> pnpm-lock.yaml / package-lock.json
+// .venv/          <-> node_modules/
+// uv add httpx    <-> pnpm add undici
+// uv run --with   <-> npx</code></pre>
+              </div>
+              <p class="tab-note">
+                Если вы работали с <code>pnpm</code>, модель <code>uv</code> покажется абсолютно родной — та же скорость,
+                жёсткий lockfile и общий кэш пакетов на диске.
+              </p>
+            </div>
+          </div>
+
+          <div class="callout callout-fact">
+            <div class="callout-title">Интересный факт · Почему ключевые Python-инструменты для AI написаны на Rust?</div>
+            <p>
+              Сам <a class="ext-link" href="https://docs.astral.sh/uv/" target="_blank" rel="noopener noreferrer">uv</a>,
+              ядро валидации <a class="ext-link" href="https://github.com/pydantic/pydantic-core" target="_blank" rel="noopener noreferrer">pydantic-core</a>
+              внутри Pydantic v2 и токенизатор <a class="ext-link" href="https://github.com/openai/tiktoken" target="_blank" rel="noopener noreferrer">tiktoken</a>
+              от OpenAI написаны на <strong>Rust</strong> (и подключены к Python как быстрые нативные модули).
+              В этом секрет популярности Python в AI: на нём просто и приятно описывать логику агентов, а ресурсоёмкий парсинг JSON,
+              подсчёт токенов и разрешение зависимостей крутятся на скорости скомпилированного кода.
+            </p>
+          </div>
+
+          <div class="deep-dive-card">
+            <div>
+              <div class="deep-dive-card-kicker">Подробный конспект · ~12 мин</div>
+              <div class="deep-dive-card-title">Виртуальные окружения, pyproject.toml, uv и скрипты PEP 723</div>
+              <p class="deep-dive-card-desc">
+                Разбор <code>pyproject.toml</code> строчка за строчкой, полная таблица команд <code>uv</code>, однофайловые скрипты
+                с inline-зависимостями и работа со старыми репозиториями на <code>venv</code> и <code>requirements.txt</code>.
+              </p>
+            </div>
+            <a class="btn btn-primary" href="01-deep-dive/uv-and-envs.html" style="text-decoration:none;">Открыть конспект →</a>
+          </div>
+        </section>
+
+        <!-- ===================== SECTION 2 ===================== -->
+        <section class="lesson-section" id="typing">
+          <h2><span class="sec-num">02</span> Типизация (<code>typing</code>), <code>dataclass</code> и <code>Pydantic v2</code></h2>
+          <p>
+            В Java к типам привыкаешь как к стене безопасности: компилятор не позволит передать строку туда, где ждут число.
+            В TypeScript похожую страховку даёт <code>tsc</code> перед запуском. А вот в Python действует важное правило,
+            которое нужно прочувствовать сразу: <strong>аннотации типов не проверяются самим интерпретатором во время выполнения программы</strong>.
+          </p>
+          <p>
+            Python — язык с динамической типизацией. Когда вы пишете <code>def add(x: int, y: int) -> int:</code>,
+            интерпретатор просто сохраняет эту пометку как метаданные. Она помогает <strong>вашей IDE</strong> подсказывать методы
+            и <strong>статическим анализаторам</strong> (<code>mypy</code>, <code>pyright</code>) находить ошибки до запуска —
+            но если во время работы программы из сети или из LLM прилетит строка <code>"42"</code> вместо числа <code>42</code>,
+            стандартный Python её пропустит, пока программа не упадёт где-нибудь глубже.
+          </p>
+
+          <p>
+            Именно поэтому в разработке AI-агентов различают три уровня работы со структурами данных:
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Инструмент</th>
+                  <th>Проверяет ли типы в рантайме?</th>
+                  <th>Зачем нужен</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Аннотации</strong> (<a class="ext-link" href="https://docs.python.org/3/library/typing.html" target="_blank" rel="noopener noreferrer">typing</a>)</td>
+                  <td>Нет (только IDE и <code>mypy</code> / <code>pyright</code>)</td>
+                  <td>Читаемый код и ловля опечаток до запуска.</td>
+                </tr>
+                <tr>
+                  <td><strong><a class="ext-link" href="https://docs.python.org/3/library/dataclasses.html" target="_blank" rel="noopener noreferrer">@dataclass</a></strong></td>
+                  <td>Нет (сам по себе не валидирует)</td>
+                  <td>Компактный класс-контейнер для <em>внутренних</em> доверенных данных (как <code>record</code> в Java).</td>
+                </tr>
+                <tr>
+                  <td><strong><a class="ext-link" href="https://docs.pydantic.dev/" target="_blank" rel="noopener noreferrer">Pydantic v2 BaseModel</a></strong></td>
+                  <td><strong>Да</strong> (в рантайме через ядро на Rust)</td>
+                  <td>Границы системы: жёсткая проверка ответов LLM, аргументов инструментов и генерация JSON Schema.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Что нового в синтаксисе Python 3.12 (чтобы легко читать современный код)</h3>
+          <p>
+            Благодаря <a class="ext-link" href="https://peps.python.org/pep-0585/" target="_blank" rel="noopener noreferrer">PEP 585</a>
+            больше не нужно импортировать <code>List</code> и <code>Dict</code> с большой буквы — пишем встроенные
+            <code>list[str]</code> и <code>dict[str, int]</code>. А по
+            <a class="ext-link" href="https://peps.python.org/pep-0604/" target="_blank" rel="noopener noreferrer">PEP 604</a>
+            вместо громоздкого <code>Optional[str]</code> пишем <code>str | None</code>. Кроме того, в агентном коде постоянно встречаются:
+            <code>Literal["ok", "error"]</code> (закрытый набор допустимых строк), <code>TypedDict</code> (описание ключей обычного словаря —
+            так описывают состояние графа в LangGraph) и <code>Protocol</code> (интерфейс в духе TypeScript без обязательного наследования).
+          </p>
+
+          <h3>Один контракт инструмента на трёх языках</h3>
+          <p>
+            Посмотрите, как описываются аргументы поискового инструмента. В Python описание полей через
+            <a class="ext-link" href="https://docs.pydantic.dev/latest/concepts/models/" target="_blank" rel="noopener noreferrer">BaseModel</a>
+            работает сразу в обе стороны: метод
+            <a class="ext-link" href="https://docs.pydantic.dev/latest/concepts/json_schema/" target="_blank" rel="noopener noreferrer">model_json_schema()</a>
+            строит схему для отправки в LLM, а <code>model_validate_json()</code> проверяет сырой ответ, который модель вернула обратно.
+          </p>
+
+          <div class="tabs" data-tabs data-sync="lang">
+            <div class="tab-bar">
+              <button class="tab-btn active" data-tab="py">Python (Pydantic v2)</button>
+              <button class="tab-btn" data-tab="java">Java (Record)</button>
+              <button class="tab-btn" data-tab="js">TypeScript (Zod)</button>
+            </div>
+
+            <div class="tab-panel active" data-panel="py">
+              <div class="code-card">
+                <div class="code-header">
+                  <span class="code-label">python · Pydantic v2</span>
+                  <button class="copy-btn">Копировать</button>
+                </div>
+                <pre><code data-lang="python">from typing import Literal
+from pydantic import BaseModel, Field
+
+class SearchArgs(BaseModel):
+    query: str = Field(min_length=2, description="Поисковый запрос")
+    dir: str = Field(default=".", description="Относительный путь в sandbox")
+    mode: Literal["exact", "regex"] = "exact"
+    limit: int = Field(default=20, ge=1, le=100)  # от 1 до 100 включительно
+
+# 1) Готовая JSON Schema для поля "parameters" в Tool Calling:
+schema = SearchArgs.model_json_schema()
+
+# 2) Жёсткая проверка сырой JSON-строки от LLM:
+args = SearchArgs.model_validate_json('{"query": "TODO", "limit": 10}')
+print(args.query, args.mode)  # TODO exact</code></pre>
+              </div>
+            </div>
+
+            <div class="tab-panel" data-panel="java">
+              <div class="code-card">
+                <div class="code-header">
+                  <span class="code-label">java · record + Bean Validation</span>
+                  <button class="copy-btn">Копировать</button>
+                </div>
+                <pre><code data-lang="java">public record SearchArgs(
+    @NotBlank @Size(min = 2) String query,
+    String dir,
+    SearchMode mode,
+    @Min(1) @Max(100) int limit
+) {
+    public enum SearchMode { EXACT, REGEX }
+}
+// В Spring AI и LangChain4j схема строится из такого record через рефлексию.</code></pre>
+              </div>
+            </div>
+
+            <div class="tab-panel" data-panel="js">
+              <div class="code-card">
+                <div class="code-header">
+                  <span class="code-label">typescript · Zod</span>
+                  <button class="copy-btn">Копировать</button>
+                </div>
+                <pre><code data-lang="javascript">import { z } from "zod";
+
+const SearchArgs = z.object({
+  query: z.string().min(2).describe("Поисковый запрос"),
+  dir: z.string().default("."),
+  mode: z.enum(["exact", "regex"]).default("exact"),
+  limit: z.number().int().min(1).max(100).default(20),
+});
+
+type SearchArgsType = z.infer&lt;typeof SearchArgs&gt;;
+const args = SearchArgs.parse({ query: "TODO", limit: 10 });</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="callout callout-warn">
+            <div class="callout-title">Подводный камень · Никогда не доверяйте JSON от LLM вслепую</div>
+            <p>
+              Даже умная модель иногда забывает обязательное поле, пишет отрицательный <code>limit</code> или добавляет лишний текст.
+              Всегда парсите аргументы через <code>model_validate_json(raw_args)</code>, ловите <code>ValidationError</code> и
+              возвращайте описание ошибки <em>модели как обычный JSON</em> — так агент увидит, что ошибся, и исправит вызов на следующем шаге.
+            </p>
+          </div>
+
+          <div class="deep-dive-card">
+            <div>
+              <div class="deep-dive-card-kicker">Подробный конспект · ~15 мин</div>
+              <div class="deep-dive-card-title">Типизация Python, dataclass и Pydantic v2 с реальной JSON Schema</div>
+              <p class="deep-dive-card-desc">
+                Таблица «старый vs новый синтаксис», примеры <code>TypedDict</code> и <code>Protocol</code>, сравнение с
+                <code>@dataclass</code> (по мотивам разбора ArjanCodes), кастомный <code>@field_validator</code> и настоящий вывод
+                <code>model_json_schema()</code>.
+              </p>
+            </div>
+            <a class="btn btn-primary" href="01-deep-dive/typing-and-pydantic.html" style="text-decoration:none;">Открыть конспект →</a>
+          </div>
+        </section>
+
+        <!-- ===================== SECTION 3 ===================== -->
+        <section class="lesson-section" id="asyncio">
+          <h2><span class="sec-num">03</span> Корутины, Event Loop и <code>asyncio</code></h2>
+          <p>
+            Когда агент ищет ответ, он обычно не грузит процессор сложной математикой — <strong>он почти всё время ждёт сеть (I/O-bound)</strong>:
+            ответа от LLM, запроса в PostgreSQL, обращения к API Jira или GitHub. Если делать такие запросы один за другим,
+            пользователь ждёт сумму всех задержек. Чтобы выполнять ожидания одновременно в одном потоке, в Python существует встроенный модуль
+            <a class="ext-link" href="https://docs.python.org/3/library/asyncio.html" target="_blank" rel="noopener noreferrer">asyncio</a>.
+          </p>
+
+          <div class="concept-box">
+            <div class="concept-box-title">Что такое корутина простыми словами?</div>
+            <p>
+              Обычная функция всегда выполняется от первой строчки до <code>return</code>, не останавливаясь.
+              <strong>Корутина</strong> (функция, объявленная как <code>async def</code>) — это «приостанавливаемая» функция.
+              Когда она доходит до ключевого слова <code>await</code> (например, «ждём ответ по HTTP»), она будто <strong>кладет закладку
+              в книгу</strong>: запоминает свои локальные переменные, ставит себя на паузу и отдаёт управление диспетчеру —
+              <strong>Event Loop (циклу событий)</strong>.
+            </p>
+            <p>
+              Пока сеть везёт ответ для первой корутины, Event Loop запускает вторую и третью. Как только ответ пришёл,
+              первая корутина открывает книгу по своей закладке и продолжает работать ровно с той же самой строчки.
+              Поток при этом остаётся <strong>один</strong> — как один бариста в кофейне, который не гипнотизирует кофемашину,
+              а пока варится первый латте, принимает заказ у следующего гостя.
+            </p>
+          </div>
+
+          <p>
+            Ниже — наглядное сравнение того, почему три независимых вызова инструментов (0.9 с, 0.7 с и 1.1 с) в сумме
+            занимают 2.7 с при последовательном <code>await</code>, но укладываются в 1.1 с, когда мы запускаем их конкурентно:
+          </p>
+
+          <div class="diagram-card">
+            <svg viewBox="0 0 760 220" role="img" aria-label="Сравнение последовательного и конкурентного выполнения I/O в Event Loop">
+              <rect x="0" y="0" width="760" height="220" rx="10" fill="#11161f" />
+              <line x1="170" y1="30" x2="170" y2="195" stroke="#2a3342" stroke-width="1" />
+              <line x1="350" y1="30" x2="350" y2="195" stroke="#2a3342" stroke-dasharray="4 4" stroke-width="1" />
+              <line x1="530" y1="30" x2="530" y2="195" stroke="#2a3342" stroke-dasharray="4 4" stroke-width="1" />
+              <line x1="710" y1="30" x2="710" y2="195" stroke="#2a3342" stroke-dasharray="4 4" stroke-width="1" />
+              <text x="170" y="210" fill="#7f8c9d" font-size="11" font-family="monospace" text-anchor="middle">0.0s</text>
+              <text x="350" y="210" fill="#7f8c9d" font-size="11" font-family="monospace" text-anchor="middle">0.9s</text>
+              <text x="530" y="210" fill="#7f8c9d" font-size="11" font-family="monospace" text-anchor="middle">1.8s</text>
+              <text x="710" y="210" fill="#7f8c9d" font-size="11" font-family="monospace" text-anchor="middle">2.7s</text>
+
+              <text x="20" y="64" fill="#d6dde6" font-size="12" font-weight="600" font-family="sans-serif">Последовательно</text>
+              <text x="20" y="80" fill="#7f8c9d" font-size="11" font-family="monospace">await по очереди</text>
+              <rect x="170" y="48" width="180" height="32" rx="6" fill="#3b82f6" />
+              <text x="260" y="68" fill="#ffffff" font-size="11" font-family="monospace" text-anchor="middle">docs (0.9s)</text>
+              <rect x="352" y="48" width="140" height="32" rx="6" fill="#8b5cf6" />
+              <text x="422" y="68" fill="#ffffff" font-size="11" font-family="monospace" text-anchor="middle">db (0.7s)</text>
+              <rect x="494" y="48" width="216" height="32" rx="6" fill="#10b981" />
+              <text x="602" y="68" fill="#0b1a14" font-size="11" font-weight="700" font-family="monospace" text-anchor="middle">tickets (1.1s)</text>
+
+              <line x1="20" y1="100" x2="730" y2="100" stroke="#222a36" stroke-width="1" />
+
+              <text x="20" y="138" fill="#d6dde6" font-size="12" font-weight="600" font-family="sans-serif">Конкурентно</text>
+              <text x="20" y="154" fill="#7ee787" font-size="11" font-family="monospace">asyncio.TaskGroup</text>
+              <rect x="170" y="114" width="180" height="22" rx="5" fill="#3b82f6" />
+              <text x="260" y="129" fill="#ffffff" font-size="10.5" font-family="monospace" text-anchor="middle">fetch_docs (0.9s)</text>
+              <rect x="170" y="140" width="140" height="22" rx="5" fill="#8b5cf6" />
+              <text x="240" y="155" fill="#ffffff" font-size="10.5" font-family="monospace" text-anchor="middle">query_db (0.7s)</text>
+              <rect x="170" y="166" width="220" height="22" rx="5" fill="#10b981" />
+              <text x="280" y="181" fill="#0b1a14" font-size="10.5" font-weight="700" font-family="monospace" text-anchor="middle">search_tickets (1.1s)</text>
+
+              <rect x="415" y="130" width="295" height="44" rx="8" fill="rgba(63,185,80,0.12)" stroke="#3fb950" stroke-width="1" />
+              <text x="562" y="149" fill="#7ee787" font-size="12" font-weight="700" font-family="sans-serif" text-anchor="middle">Экономия времени: 2.7s → 1.1s</text>
+              <text x="562" y="166" fill="#9aa6b5" font-size="11" font-family="sans-serif" text-anchor="middle">1 поток · ноль лишних блокировок</text>
+            </svg>
+            <div class="diagram-caption">
+              Когда агент делает 3 независимых tool call одновременно, итоговое время равно самому медленному вызову, а не их сумме.
+            </div>
+          </div>
+
+          <!-- Interactive Simulator -->
+          <div class="sim-card" id="asyncio-sim">
+            <div class="sim-head">
+              <div>
+                <div class="sim-title">Интерактивный симулятор Event Loop</div>
+                <div class="sim-subtitle">Нажмите все 3 режима, чтобы вживую увидеть разницу (особенно с ошибкой <code>time.sleep()</code>)</div>
+              </div>
+              <button class="btn" data-sim-mode="reset">Сбросить</button>
+            </div>
+            <div class="sim-controls">
+              <button class="btn" data-sim-mode="seq">1. Последовательно (await)</button>
+              <button class="btn btn-primary" data-sim-mode="par">2. Параллельно (TaskGroup)</button>
+              <button class="btn btn-danger" data-sim-mode="blk">3. Ошибка: time.sleep()</button>
+            </div>
+            <div class="sim-body">
+              <div class="sim-metrics">
+                <div class="sim-metric">
+                  <div class="sim-metric-label">Время</div>
+                  <div class="sim-metric-value" data-sim-time>0.00 с</div>
+                </div>
+                <div class="sim-metric">
+                  <div class="sim-metric-label">Event Loop</div>
+                  <div class="sim-metric-value" data-sim-loop-state>свободен</div>
+                </div>
+                <div class="sim-metric">
+                  <div class="sim-metric-label">Режим</div>
+                  <div class="sim-metric-value" data-sim-mode-label>не выбран</div>
+                </div>
+              </div>
+
+              <div class="sim-tracks">
+                <div class="sim-row">
+                  <span class="sim-row-name">fetch_docs()</span>
+                  <div class="sim-row-track"><div class="sim-bar sim-bar-docs" data-bar="docs"></div></div>
+                  <span class="sim-row-status" data-status="docs">ожидание</span>
+                </div>
+                <div class="sim-row">
+                  <span class="sim-row-name">query_db()</span>
+                  <div class="sim-row-track"><div class="sim-bar sim-bar-db" data-bar="db"></div></div>
+                  <span class="sim-row-status" data-status="db">ожидание</span>
+                </div>
+                <div class="sim-row">
+                  <span class="sim-row-name">search_tickets()</span>
+                  <div class="sim-row-track"><div class="sim-bar sim-bar-tickets" data-bar="tickets"></div></div>
+                  <span class="sim-row-status" data-status="tickets">ожидание</span>
+                </div>
+              </div>
+
+              <div class="sim-log" data-sim-log></div>
+            </div>
+          </div>
+
+          <div class="callout callout-fact">
+            <div class="callout-title">Интересный факт (и главная ловушка после JS) · «Холодные» корутины vs «горячие» промисы</div>
+            <p>
+              В <strong>JavaScript</strong> вызов <code>fetchDocs()</code> сразу отправляет запрос и возвращает «горячий» <code>Promise</code>,
+              даже если вы забыли <code>await</code>. В <strong>Python</strong> вызов <code>async def</code>-функции возвращает
+              <em>«холодную» корутину</em> — это просто не запущенное описание работы: внутри неё <strong>не выполнится ни одной строчки</strong>,
+              пока вы явно не передадите её в <code>await</code>, <code>asyncio.create_task()</code> или
+              <a class="ext-link" href="https://docs.python.org/3/library/asyncio-task.html#task-groups" target="_blank" rel="noopener noreferrer">TaskGroup</a>.
+              Именно об этом рассказывает классический доклад Łukasz Langa
+              <a class="ext-link" href="https://www.youtube.com/watch?v=mO01x1hM04w" target="_blank" rel="noopener noreferrer">Thinking In Coroutines</a>.
+            </p>
+          </div>
+
+          <h3>Пять главных примитивов Python 3.11–3.12 и какую проблему решает каждый</h3>
+          <ul>
+            <li><strong><code>asyncio.run(main())</code></strong> — запускает Event Loop и выполняет главную корутину программы (нужен в точке входа скрипта).</li>
+            <li><strong><code>async with asyncio.TaskGroup() as tg:</code></strong> — реализует <em>structured concurrency</em>: запускает задачи конкурентно, гарантирует, что при выходе из блока все они завершились, а при падении одной аккуратно отменяет остальные (см. официальную документацию <a class="ext-link" href="https://docs.python.org/3/library/asyncio-task.html#task-groups" target="_blank" rel="noopener noreferrer">TaskGroup</a>).</li>
+            <li><strong><code>await asyncio.gather(*coros, return_exceptions=True)</code></strong> — полезен, когда сбой одного инструмента <em>не должен</em> отменять остальные: вместо падения вы получите список, где упавший вызов представлен объектом ошибки.</li>
+            <li><strong><code>async with asyncio.timeout(5.0):</code></strong> — ставит жёсткий предел времени на группу асинхронных шагов, чтобы агент не зависал навечно.</li>
+            <li><strong><code>await asyncio.to_thread(blocking_fn, arg)</code></strong> — безопасно выносит старый синхронный/блокирующий код в отдельный поток, чтобы он не замораживал Event Loop.</li>
+          </ul>
+
+          <div class="tabs" data-tabs data-sync="lang">
+            <div class="tab-bar">
+              <button class="tab-btn active" data-tab="py">Python (asyncio)</button>
+              <button class="tab-btn" data-tab="java">Java (Virtual Threads)</button>
+              <button class="tab-btn" data-tab="js">JavaScript (Promise)</button>
+            </div>
+
+            <div class="tab-panel active" data-panel="py">
+              <div class="code-card">
+                <div class="code-header">
+                  <span class="code-label">python · TaskGroup + timeout</span>
+                  <button class="copy-btn">Копировать</button>
+                </div>
+                <pre><code data-lang="python">import asyncio
+
+async def run_tools() -> list[str]:
+    async with asyncio.timeout(2.0):
+        async with asyncio.TaskGroup() as tg:
+            t1 = tg.create_task(fetch_docs())
+            t2 = tg.create_task(query_db())
+            t3 = tg.create_task(search_tickets())
+    # На этой строчке все 3 задачи гарантированно завершены
+    return [t1.result(), t2.result(), t3.result()]</code></pre>
+              </div>
+            </div>
+
+            <div class="tab-panel" data-panel="java">
+              <div class="code-card">
+                <div class="code-header">
+                  <span class="code-label">java · Virtual Threads (Java 21+)</span>
+                  <button class="copy-btn">Копировать</button>
+                </div>
+                <pre><code data-lang="java">try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
+    var f1 = exec.submit(() -> fetchDocs());
+    var f2 = exec.submit(() -> queryDb());
+    var f3 = exec.submit(() -> searchTickets());
+    return List.of(f1.get(), f2.get(), f3.get());
+}
+// Классический аналог в старой Java — CompletableFuture.allOf(...)</code></pre>
+              </div>
+            </div>
+
+            <div class="tab-panel" data-panel="js">
+              <div class="code-card">
+                <div class="code-header">
+                  <span class="code-label">javascript · Promise.all</span>
+                  <button class="copy-btn">Копировать</button>
+                </div>
+                <pre><code data-lang="javascript">async function runTools() {
+  // Promise.all ведёт себя похоже на TaskGroup,
+  // а Promise.allSettled — на gather(..., return_exceptions=True)
+  return await Promise.all([
+    fetchDocs(),
+    queryDb(),
+    searchTickets(),
+  ]);
+}</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="deep-dive-card">
+            <div>
+              <div class="deep-dive-card-kicker">Подробный конспект · ~18 мин</div>
+              <div class="deep-dive-card-title">Корутины, Event Loop и asyncio: разбор с самого нуля</div>
+              <p class="deep-dive-card-desc">
+                Подробная трасса Event Loop по миллисекундам, отличие <code>Coroutine / Task / Future</code>,
+                просто о GIL и CPU/I/O-bound, <code>except*</code>, защита от HTTP 429 через <code>Semaphore</code> и 5 частых ошибок.
+                По материалам документации Python, <a class="ext-link" href="https://realpython.com/asyncio-python/" target="_blank" rel="noopener noreferrer">Real Python</a> и доклада Łukasz Langa.
+              </p>
+            </div>
+            <a class="btn btn-primary" href="01-deep-dive/asyncio-deep-dive.html" style="text-decoration:none;">Открыть конспект →</a>
+          </div>
+        </section>
+
+        <!-- ===================== SECTION 4 ===================== -->
+        <section class="lesson-section" id="io">
+          <h2><span class="sec-num">04</span> Контекстные менеджеры, <code>pathlib</code> и <code>httpx</code></h2>
+          <p>
+            Последний строительный блок Модуля 0.1 — аккуратная работа с ресурсами, файлами и сетью.
+            Прежде чем перейти к примерам, коротко поясним ключевую конструкцию Python, которую вы видите почти в каждом файле —
+            <a class="ext-link" href="https://docs.python.org/3/reference/compound_stmts.html#the-with-statement" target="_blank" rel="noopener noreferrer">контекстный менеджер (with / async with)</a>.
+          </p>
+          <p>
+            Это прямой аналог <code>try-with-resources</code> в Java: блок <code>with</code> гарантирует, что файл, соединение с БД
+            или HTTP-клиент будут корректно закрыты при выходе — даже если внутри возникла ошибка. Поэтому в современном Python
+            почти никогда не закрывают файлы вручную.
+          </p>
+
+          <h3>Безопасная работа с путями через <code>pathlib</code></h3>
+          <p>
+            Модуль <a class="ext-link" href="https://docs.python.org/3/library/pathlib.html" target="_blank" rel="noopener noreferrer">pathlib</a>
+            заменяет хрупкую склейку строк на кроссплатформенные объекты <code>Path</code> с удобным оператором <code>/</code>.
+            В агентах это напрямую связано с безопасностью: поскольку имя файла приходит от LLM (а значит, из недоверенного текста),
+            нужно защищаться от атаки <strong>Path Traversal</strong> — попытки подсунуть путь вроде <code>../../.env</code>,
+            чтобы выбраться за пределы рабочей папки песочницы. Для этого путь сначала приводят к реальному виду через
+            <code>.resolve()</code>, а затем проверяют, что корень песочницы входит в список родителей <code>.parents</code>:
+          </p>
+          <div class="code-card">
+            <div class="code-header">
+              <span class="code-label">python · pathlib и защита песочницы</span>
+              <button class="copy-btn">Копировать</button>
+            </div>
+            <pre><code data-lang="python">from pathlib import Path
+
+sandbox = Path("./sandbox").resolve()
+target = (sandbox / "docs/readme.md").resolve()
+
+# .resolve() раскроет все "../" и симлинки; после этого сравниваем реальные пути
+if target != sandbox and sandbox not in target.parents:
+    raise ValueError("Выход за пределы песочницы запрещён")</code></pre>
+          </div>
+
+          <h3>HTTP-запросы к LLM через <code>httpx.AsyncClient</code></h3>
+          <p>
+            Классическая библиотека <code>requests</code> не поддерживает <code>async/await</code> и замораживает Event Loop.
+            Поэтому современные SDK (включая официальные клиенты OpenAI и Anthropic) опираются на
+            <a class="ext-link" href="https://www.python-httpx.org/async/" target="_blank" rel="noopener noreferrer">httpx</a>.
+            Он умеет переиспользовать соединения (пул Keep-Alive), задавать раздельные
+            <a class="ext-link" href="https://www.python-httpx.org/advanced/timeouts/" target="_blank" rel="noopener noreferrer">таймауты</a>
+            и читать ответ <a class="ext-link" href="https://www.python-httpx.org/quickstart/#streaming-responses" target="_blank" rel="noopener noreferrer">потоково (стриминг)</a>
+            для вывода токенов слово за словом:
+          </p>
+          <div class="code-card">
+            <div class="code-header">
+              <span class="code-label">python · httpx.AsyncClient</span>
+              <button class="copy-btn">Копировать</button>
+            </div>
+            <pre><code data-lang="python">import httpx
+
+async def ask_llm(url: str, headers: dict[str, str], payload: dict) -> dict:
+    # Явный timeout обязателен: без него зависший сервер будет держать корутину бесконечно
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        resp = await client.post(url, headers=headers, json=payload)
+        resp.raise_for_status()   # выбросит HTTPStatusError при ответах 4xx/5xx
+        return resp.json()</code></pre>
+          </div>
+
+          <div class="deep-dive-card">
+            <div>
+              <div class="deep-dive-card-kicker">Подробный конспект · ~12 мин</div>
+              <div class="deep-dive-card-title">Контекстные менеджеры, pathlib и httpx в деталях</div>
+              <p class="deep-dive-card-desc">
+                Как работают <code>__enter__</code> / <code>__exit__</code>, методы <code>Path</code> и защита от Path Traversal
+                (включая симлинки и абсолютные пути), гранулярные таймауты <code>httpx.Timeout</code>, отличие сетевых ошибок
+                от HTTP-статусов и пример стриминга (мостик к SSE в Модуле 0.2).
+              </p>
+            </div>
+            <a class="btn btn-primary" href="01-deep-dive/pathlib-and-httpx.html" style="text-decoration:none;">Открыть конспект →</a>
+          </div>
+        </section>
+
+        <!-- ===================== SECTION 5 ===================== -->
+        <section class="lesson-section" id="sources">
+          <h2><span class="sec-num">05</span> Все подробные конспекты и проверенные источники</h2>
+          <p>
+            Ниже собраны 4 отдельные страницы этого курса, в которых мы перевели, структурировали и разжевали суть официальной
+            документации и видео — чтобы не пришлось прыгать по десятку английских вкладок. Ссылки на оригиналы приведены по смыслу:
+          </p>
+
+          <div class="resource-grid">
+            <article class="resource-card">
+              <span class="res-type res-guide">Конспект курса</span>
+              <a href="01-deep-dive/uv-and-envs.html">Окружения, pyproject.toml и uv</a>
+              <p>Собрано из руководств <a class="ext-link" href="https://docs.astral.sh/uv/getting-started/" target="_blank" rel="noopener noreferrer">uv</a>, спецификации <a class="ext-link" href="https://peps.python.org/pep-0723/" target="_blank" rel="noopener noreferrer">PEP 723</a> и документации <a class="ext-link" href="https://docs.python.org/3/library/venv.html" target="_blank" rel="noopener noreferrer">venv</a>.</p>
+            </article>
+
+            <article class="resource-card">
+              <span class="res-type res-guide">Конспект курса</span>
+              <a href="01-deep-dive/typing-and-pydantic.html">Типизация, dataclass и Pydantic v2</a>
+              <p>Собрано из <a class="ext-link" href="https://docs.python.org/3/library/typing.html" target="_blank" rel="noopener noreferrer">typing</a>, <a class="ext-link" href="https://peps.python.org/pep-0585/" target="_blank" rel="noopener noreferrer">PEP 585</a>, <a class="ext-link" href="https://peps.python.org/pep-0604/" target="_blank" rel="noopener noreferrer">PEP 604</a>, <a class="ext-link" href="https://docs.pydantic.dev/latest/concepts/json_schema/" target="_blank" rel="noopener noreferrer">Pydantic v2</a> и видео <a class="ext-link" href="https://www.youtube.com/watch?v=0s-cswugZfI" target="_blank" rel="noopener noreferrer">ArjanCodes</a>.</p>
+            </article>
+
+            <article class="resource-card">
+              <span class="res-type res-guide">Конспект курса</span>
+              <a href="01-deep-dive/asyncio-deep-dive.html">Корутины, Event Loop и asyncio</a>
+              <p>Собрано из <a class="ext-link" href="https://docs.python.org/3/library/asyncio.html" target="_blank" rel="noopener noreferrer">asyncio</a>, <a class="ext-link" href="https://docs.python.org/3/library/asyncio-task.html#task-groups" target="_blank" rel="noopener noreferrer">TaskGroup</a>, <a class="ext-link" href="https://realpython.com/asyncio-python/" target="_blank" rel="noopener noreferrer">Real Python</a> и доклада <a class="ext-link" href="https://www.youtube.com/watch?v=mO01x1hM04w" target="_blank" rel="noopener noreferrer">Łukasz Langa</a>.</p>
+            </article>
+
+            <article class="resource-card">
+              <span class="res-type res-guide">Конспект курса</span>
+              <a href="01-deep-dive/pathlib-and-httpx.html">Контекстные менеджеры, pathlib и httpx</a>
+              <p>Собрано из <a class="ext-link" href="https://docs.python.org/3/reference/compound_stmts.html#the-with-statement" target="_blank" rel="noopener noreferrer">with</a>, <a class="ext-link" href="https://docs.python.org/3/library/pathlib.html" target="_blank" rel="noopener noreferrer">pathlib</a> и разделов <a class="ext-link" href="https://www.python-httpx.org/async/" target="_blank" rel="noopener noreferrer">Async</a> / <a class="ext-link" href="https://www.python-httpx.org/advanced/timeouts/" target="_blank" rel="noopener noreferrer">Timeouts</a> / <a class="ext-link" href="https://www.python-httpx.org/quickstart/#streaming-responses" target="_blank" rel="noopener noreferrer">Streaming</a>.</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- ===================== SECTION 6 ===================== -->
+        <section class="lesson-section" id="practice">
+          <h2><span class="sec-num">06</span> Мини-практика (10–15 минут)</h2>
+          <p>
+            Когда почувствуете, что теория улеглась, откройте файл <code>stage-0-practice/01_python_modern_practice.py</code>.
+            Он работает на чистой стандартной библиотеке Python 3.12 и сам проверяет ваши решения:
+          </p>
+
+          <div class="task-list">
+            <div class="task-item">
+              <strong>Задание 1 · <code>safe_resolve(sandbox, rel_path)</code>:</strong>
+              вернуть нормализованный <code>Path</code> внутри песочницы или выбросить <code>ValueError</code>, если путь пытается выйти наружу (подсказка — в конспекте <a class="deep-link" href="01-deep-dive/pathlib-and-httpx.html#traversal">pathlib и Path Traversal</a>).
+            </div>
+            <div class="task-item">
+              <strong>Задание 2 · <code>fetch_all_tools_concurrently(calls, timeout_s)</code>:</strong>
+              запустить имитацию нескольких вызовов инструментов конкурентно через <code>asyncio.TaskGroup</code> (или <code>gather</code>)
+              и ограничить общее время через <code>asyncio.timeout(timeout_s)</code> (см. конспект <a class="deep-link" href="01-deep-dive/asyncio-deep-dive.html#prod-patterns">паттернов asyncio</a>).
+            </div>
+            <div class="task-item">
+              <strong>Задание 3 · <code>ToolResult</code> и <code>format_result(res)</code>:</strong>
+              оформить форматирование результата из <code>dataclass</code> с полями <code>Literal["ok", "error"]</code> и <code>str | None</code>
+              (см. конспект <a class="deep-link" href="01-deep-dive/typing-and-pydantic.html#compare">dataclass и типизации</a>).
+            </div>
+          </div>
+
+          <div class="code-card">
+            <div class="code-header">
+              <span class="code-label">PowerShell · запуск самопроверки</span>
+              <button class="copy-btn">Копировать</button>
+            </div>
+            <pre><code data-lang="bash"># Запустить практику и увидеть статус [PASS] / [TODO] по каждой задаче
+python stage-0-practice/01_python_modern_practice.py
+
+# Бонус: убедиться, что uv запускает Pydantic без ручной установки venv
+uv run --with pydantic python -c "from pydantic import BaseModel; print('Pydantic OK!')"</code></pre>
+          </div>
+        </section>
+
+        <!-- ===================== SECTION 7 ===================== -->
+        <section class="lesson-section" id="quiz">
+          <h2><span class="sec-num">07</span> Блиц-квиз (5 вопросов)</h2>
+          <p>Небольшая проверка на понимание — пояснения к каждому ответу открываются сразу после клика.</p>
+
+          <div data-quiz>
+            <div class="quiz-header">
+              <span class="quiz-score" data-quiz-score>Верно: 0 из 5 (отвечено: 0)</span>
+              <button class="btn" data-quiz-reset>Пройти заново</button>
+            </div>
+
+            <div class="quiz-q" data-answer="1"
+              data-explain-ok="Верно! В Python корутины «холодные»: вызов async def возвращает объект coroutine, и код внутри не стартует до await, create_task() или TaskGroup."
+              data-explain-err="Не совсем. В отличие от Promise в JS, в Python корутина «холодная»: код внутри fetch_docs() вообще не запустится, пока вы не сделаете await или create_task().">
+              <p class="quiz-q-title">1. В коде написали <code>fetch_docs()</code> (это <code>async def</code>) без <code>await</code> и без <code>create_task()</code>. Что произойдёт?</p>
+              <div class="quiz-options">
+                <button class="quiz-opt">HTTP-запрос сразу уйдёт в фоне, как Promise в JavaScript.</button>
+                <button class="quiz-opt">Вернётся объект корутины, но код внутри функции вообще не начнёт выполняться.</button>
+                <button class="quiz-opt">Python сразу выбросит SyntaxError.</button>
+              </div>
+              <div class="quiz-feedback"></div>
+            </div>
+
+            <div class="quiz-q" data-answer="2"
+              data-explain-ok="Точно! Стандартные аннотации типов нужны линтерам и IDE; реальную проверку в рантайме (например, для JSON от LLM) обеспечивает Pydantic v2."
+              data-explain-err="В Python аннотации типов игнорируются интерпретатором во время выполнения. Для реальной проверки данных в рантайме используют Pydantic (или явные проверки).">
+              <p class="quiz-q-title">2. Функция объявлена как <code>def calc(x: int) -> int: return x + 1</code>. Вы вызвали <code>calc("10")</code>. Что сделает стандартный Python?</p>
+              <div class="quiz-options">
+                <button class="quiz-opt">Автоматически приведёт строку "10" к числу 10.</button>
+                <button class="quiz-opt">Упадёт ещё на этапе проверки типов аргумента с ошибкой TypeHintError.</button>
+                <button class="quiz-opt">Не проверит аннотацию и упадёт уже внутри на операции "10" + 1 (TypeError).</button>
+              </div>
+              <div class="quiz-feedback"></div>
+            </div>
+
+            <div class="quiz-q" data-answer="0"
+              data-explain-ok="Правильно! time.sleep() блокирует весь поток Event Loop. Нужно либо использовать await asyncio.sleep(), либо вынести синхронный вызов в await asyncio.to_thread(...)."
+              data-explain-err="Неверно: time.sleep() синхронно замораживает единственный поток Event Loop, из-за чего все остальные корутины останавливаются и ждут.">
+              <p class="quiz-q-title">3. Почему вызов обычного <code>time.sleep(2)</code> внутри <code>async def</code> — серьёзная ошибка?</p>
+              <div class="quiz-options">
+                <button class="quiz-opt">Он заморозит весь Event Loop на 2 секунды, заблокировав все остальные задачи.</button>
+                <button class="quiz-opt">Он удалит созданные задачи из памяти.</button>
+                <button class="quiz-opt">Он сработает, только если запущено больше 10 корутин.</button>
+              </div>
+              <div class="quiz-feedback"></div>
+            </div>
+
+            <div class="quiz-q" data-answer="1"
+              data-explain-ok="Да! В этом суть structured concurrency: TaskGroup гарантирует, что при выходе из блока async with не останется забытых фоновых задач, а ошибка в одной отменит остальные."
+              data-explain-err="Почти, но TaskGroup не ускоряет CPU-код и не делает ретраи сам. Его главная сила — structured concurrency: отмена остальных задач при ошибке и гарантия завершения всех задач на выходе.">
+              <p class="quiz-q-title">4. В чём главное преимущество <code>asyncio.TaskGroup</code> (Python 3.11+)?</p>
+              <div class="quiz-options">
+                <button class="quiz-opt">Он запускает CPU-задачи на разных ядрах процессора.</button>
+                <button class="quiz-opt">Structured concurrency: при выходе все задачи завершены, а ошибка одной корректно отменяет остальные.</button>
+                <button class="quiz-opt">Он автоматически повторяет упавший HTTP-запрос 3 раза.</button>
+              </div>
+              <div class="quiz-feedback"></div>
+            </div>
+
+            <div class="quiz-q" data-answer="2"
+              data-explain-ok="Отлично! model_json_schema() сразу выдаёт словарь с валидной JSON Schema, которую можно передавать провайдеру LLM для Tool Calling и Structured Outputs."
+              data-explain-err="Не то: в Pydantic v2 метод называется model_json_schema() и возвращает стандартную JSON Schema для модели.">
+              <p class="quiz-q-title">5. Какой метод класса в Pydantic v2 генерирует JSON Schema для передачи инструмента в LLM?</p>
+              <div class="quiz-options">
+                <button class="quiz-opt"><code>SearchArgs.to_openapi()</code></button>
+                <button class="quiz-opt"><code>SearchArgs.dump_types()</code></button>
+                <button class="quiz-opt"><code>SearchArgs.model_json_schema()</code></button>
+              </div>
+              <div class="quiz-feedback"></div>
+            </div>
+          </div>
+        </section>
+
+        <div class="lesson-complete-bar">
+          <div>
+            <strong>Закончили с теорией, конспектами и практикой?</strong>
+            <div style="font-size:0.88rem; color:var(--text-muted);">
+              Отметьте модуль и напишите в чат — разберём решение практики, любые непонятные места или перейдём к <strong>Модулю 0.2 (HTTP, JSON Schema, SSE)</strong>.
+            </div>
+          </div>
+          <button class="btn btn-primary" data-complete-btn="0.1">Отметить модуль 0.1 как пройденный</button>
+        </div>
+
+        <div class="lesson-nav-row">
+          <a class="btn" href="../index.html">← Назад к карте курса</a>
+          <a class="btn" href="01-deep-dive/uv-and-envs.html">Начать с конспекта 1: Окружения и uv →</a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="../assets/app.js"></script>
+</body>
+</html>

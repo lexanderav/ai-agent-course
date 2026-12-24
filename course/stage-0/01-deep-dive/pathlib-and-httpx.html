@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Контекстные менеджеры, pathlib и httpx — конспект к Модулю 0.1</title>
+  <link rel="stylesheet" href="../../assets/style.css" />
+</head>
+<body>
+  <div class="mobile-bar">
+    <span style="font-weight:700;">pathlib и httpx</span>
+    <button class="mobile-menu-btn" data-menu-toggle>Меню</button>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="sidebar-brand" href="../../index.html">
+        <span class="brand-mark">AI</span>
+        <span>AI Agents Course</span>
+      </a>
+
+      <div>
+        <p class="sidebar-section-label">На этой странице</p>
+        <nav class="toc-list">
+          <a href="#context-mgr">1. Контекстные менеджеры (with)</a>
+          <a href="#pathlib">2. pathlib.Path на практике</a>
+          <a href="#traversal">3. Защита от Path Traversal</a>
+          <a href="#httpx">4. HTTP-клиент httpx</a>
+          <a href="#streaming">5. Стриминг ответов LLM</a>
+          <a href="#sources">6. Первоисточники</a>
+        </nav>
+      </div>
+
+      <div>
+        <p class="sidebar-section-label">Модуль 0.1 · Конспекты</p>
+        <nav class="sidebar-nav">
+          <a class="sidebar-link" href="../01-python-modern.html">
+            <span>← Обзор модуля 0.1</span>
+          </a>
+        </nav>
+        <div class="sidebar-subnav">
+          <a href="uv-and-envs.html">Окружения и uv</a>
+          <a href="typing-and-pydantic.html">Типизация и Pydantic</a>
+          <a href="asyncio-deep-dive.html">Корутины и asyncio</a>
+          <a class="active" href="pathlib-and-httpx.html">pathlib и httpx</a>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <a class="btn" href="../01-python-modern.html" style="width:100%; text-decoration:none;">← Вернуться в урок 0.1</a>
+        <button class="theme-toggle" data-theme-toggle>Светлая тема</button>
+      </div>
+    </aside>
+
+    <main class="main-wrap">
+      <div class="content">
+        <nav class="breadcrumbs" aria-label="Навигация">
+          <a href="../../index.html">Карта курса</a>
+          <span class="sep">/</span>
+          <a href="../01-python-modern.html">Модуль 0.1</a>
+          <span class="sep">/</span>
+          <span>pathlib и httpx</span>
+        </nav>
+
+        <header class="hero">
+          <div class="badges">
+            <span class="badge badge-accent">Подробный конспект</span>
+            <span class="badge">К разделу 4 урока 0.1</span>
+            <span class="badge badge-green">~12 мин чтения</span>
+          </div>
+          <h1>Контекстные менеджеры, <code>pathlib</code> и HTTP-клиент <code>httpx</code></h1>
+          <p class="hero-lead">
+            Как безопасно открывать и закрывать ресурсы с помощью
+            <a class="ext-link" href="https://docs.python.org/3/reference/compound_stmts.html#the-with-statement" target="_blank" rel="noopener noreferrer">оператора with</a>,
+            правильно работать с файлами и защищать песочницу через
+            <a class="ext-link" href="https://docs.python.org/3/library/pathlib.html" target="_blank" rel="noopener noreferrer">pathlib</a>,
+            а также отправлять запросы и читать потоковые ответы LLM через
+            <a class="ext-link" href="https://www.python-httpx.org/" target="_blank" rel="noopener noreferrer">httpx</a>.
+          </p>
+        </header>
+
+        <section class="lesson-section" id="context-mgr">
+          <h2><span class="sec-num">01</span> Что такое контекстный менеджер (<code>with</code> и <code>async with</code>)?</h2>
+          <p>
+            Когда программа открывает файл, сетевой сокет, транзакцию БД или HTTP-клиент, этот ресурс обязательно нужно закрыть,
+            <strong>даже если посреди работы случилось исключение</strong>. В Java вы наверняка писали для этого
+            <code>try (var stream = ...) { ... }</code> (<em>try-with-resources</em>).
+          </p>
+          <p>
+            В Python точно ту же задачу решает
+            <a class="ext-link" href="https://docs.python.org/3/reference/compound_stmts.html#the-with-statement" target="_blank" rel="noopener noreferrer">конструкция with</a>
+            (а для асинхронных ресурсов — <code>async with</code>). Объект, с которым можно работать через <code>with</code>,
+            называется <strong>контекстным менеджером</strong>: при входе в блок Python вызывает у него метод
+            <code>__enter__()</code> (или <code>__aenter__()</code>), а при любом выходе — штатном или аварийном — гарантированно вызывает
+            <code>__exit__()</code> (или <code>__aexit__()</code>).
+          </p>
+
+          <div class="code-card">
+            <div class="code-header">
+              <span class="code-label">python · try/finally vs with</span>
+              <button class="copy-btn">Копировать</button>
+            </div>
+            <pre><code data-lang="python"># Вместо длинного try / finally:
+f = open("notes.txt", encoding="utf-8")
+try:
+    text = f.read()
+finally:
+    f.close()
+
+# Пишем коротко и безопасно — файл закроется гарантированно:
+with open("notes.txt", encoding="utf-8") as f:
+    text = f.read()</code></pre>
+          </div>
+          <p>
+            Точно так же работают <code>async with httpx.AsyncClient() as client:</code> (закроет пул HTTP-соединений),
+            <code>async with asyncio.TaskGroup() as tg:</code> (дождётся или отменит задачи) и
+            <code>async with sem:</code> (освободит слот семафора). Если понадобится написать собственный контекстный менеджер,
+            в стандартной библиотеке есть удобные декораторы в модуле
+            <a class="ext-link" href="https://docs.python.org/3/library/contextlib.html" target="_blank" rel="noopener noreferrer">contextlib</a>.
+          </p>
+        </section>
+
+        <section class="lesson-section" id="pathlib">
+          <h2><span class="sec-num">02</span> Работа с путями и файлами через <code>pathlib.Path</code></h2>
+          <p>
+            В старом коде Python пути склеивали строками через <code>os.path.join(...)</code> — на Windows приходилось постоянно
+            помнить про обратный слеш <code>\</code>, на Linux про прямой <code>/</code>. Модуль
+            <a class="ext-link" href="https://docs.python.org/3/library/pathlib.html" target="_blank" rel="noopener noreferrer">pathlib</a>
+            представляет путь как умный объект <code>Path</code>.
+          </p>
+
+          <div class="code-card">
+            <div class="code-header">
+              <span class="code-label">python · полезные свойства и методы Path</span>
+              <button class="copy-btn">Копировать</button>
+            </div>
+            <pre><code data-lang="python">from pathlib import Path
+
+sandbox = Path("./sandbox").resolve()        # Абсолютный реальный путь
+doc = sandbox / "guides" / "intro.md"        # Оператор / работает и на Windows, и на Linux
+
+print(doc.name)                              # 'intro.md'
+print(doc.stem)                              # 'intro'
+print(doc.suffix)                            # '.md'
+print(doc.parent)                            # .../sandbox/guides
+print(doc.relative_to(sandbox))              # guides/intro.md (или guides\intro.md)
+
+# Безопасное чтение текста: если попадётся бинарный байт, errors="replace" не уронит скрипт
+if doc.is_file():
+    content = doc.read_text(encoding="utf-8", errors="replace")[:4000]
+
+# Рекурсивный обход всех файлов внутри папки
+files = [p for p in sandbox.rglob("*") if p.is_file()]</code></pre>
+          </div>
+          <p>
+            Обратите внимание на <code>errors="replace"</code> в <code>read_text()</code>: в реальной папке песочницы агент может случайно
+            попросить прочитать картинку или файл в старой кодировке. Без <code>errors="replace"</code> вы получите
+            <code>UnicodeDecodeError</code> вместо аккуратной обработки.
+          </p>
+        </section>
+
+        <section class="lesson-section" id="traversal">
+          <h2><span class="sec-num">03</span> Безопасность: что такое Path Traversal?</h2>
+          <p>
+            Когда ваш агент получает инструмент вроде <code>read_file(path)</code>, <strong>аргумент <code>path</code> приходит от LLM</strong>
+            (а значит, потенциально из внешнего недоверенного текста через <em>prompt injection</em>).
+            Атака <strong>Path Traversal</strong> (обход каталогов) — это попытка передать путь, который выведет чтение наружу из песочницы:
+            например, <code>../../.env</code>, <code>C:\Windows\System32\drivers\etc\hosts</code> или симлинк, указывающий на чужой файл.
+          </p>
+
+          <div class="concept-box">
+            <div class="concept-box-title">Почему наивная проверка <code>if ".." in rel_path</code> ненадёжна?</div>
+            <p>
+              Злоумышленник или сама модель может передать абсолютный путь (<code>/etc/passwd</code> или <code>C:\Users\...</code>),
+              симлинк внутри песочницы, который ведёт наружу, или смешанные слеши.
+              Надёжный способ — <strong>сначала нормализовать</strong> реальный путь с помощью <code>.resolve()</code>
+              (он раскроет все <code>..</code>, <code>.</code> и симлинки), и только <strong>после этого</strong> проверить принадлежность корню.
+            </p>
+          </div>
+
+          <div class="code-card">
+            <div class="code-header">
+              <span class="code-label">python · надёжная проверка песочницы</span>
+              <button class="copy-btn">Копировать</button>
+            </div>
+            <pre><code data-lang="python">from pathlib import Path
+
+def safe_resolve(sandbox: Path, rel_path: str) -> Path:
+    root = sandbox.resolve()
+    # В Python, если rel_path абсолютный (например "C:/secret.txt"),
+    # выражение (root / rel_path) вернёт именно абсолютный путь!
+    # Поэтому проверка ниже поймает и "../", и абсолютные пути, и симлинки.
+    target = (root / rel_path).resolve()
+    if target != root and root not in target.parents:
+        raise ValueError(f"Доступ за пределы песочницы запрещён: {rel_path}")
+    return target</code></pre>
+          </div>
+          <p>
+            Попробуйте в уме подставить <code>rel_path = "docs/../../.env"</code>:
+            после <code>.resolve()</code> переменная <code>target</code> превратится в <code>E:\HomeProject\.env</code>,
+            и условие <code>root in target.parents</code> вернёт <code>False</code> — сработает <code>ValueError</code>.
+          </p>
+        </section>
+
+        <section class="lesson-section" id="httpx">
+          <h2><span class="sec-num">04</span> Современный HTTP-клиент <code>httpx</code></h2>
+          <p>
+            Многие знают старую библиотеку <code>requests</code>, но у неё нет встроенной поддержки <code>async/await</code>
+            (и вызов <code>requests.post()</code> внутри корутины блокирует весь Event Loop).
+            Поэтому официальные SDK для OpenAI и Anthropic используют
+            <a class="ext-link" href="https://www.python-httpx.org/async/" target="_blank" rel="noopener noreferrer">httpx.AsyncClient</a> —
+            он умеет и синхронные, и асинхронные запросы, HTTP/2, пул соединений (Keep-Alive) и потоковое чтение.
+          </p>
+
+          <h3>Два секрета продакшен-настройки <code>httpx</code></h3>
+          <ol>
+            <li><strong>Переиспользуйте один <code>AsyncClient</code> на весь цикл агента</strong> (не создавайте новый клиент на каждый запрос). Так сохраняются TCP/TLS-соединения, и каждый следующий шаг агента работает ощутимо быстрее.</li>
+            <li><strong>Настраивайте гранулярные таймауты</strong> (см. раздел
+              <a class="ext-link" href="https://www.python-httpx.org/advanced/timeouts/" target="_blank" rel="noopener noreferrer">HTTPX Timeouts</a>).
+              Соединение с LLM API должно устанавливаться за несколько секунд, а вот саму генерацию длинного ответа иногда нужно ждать 60 секунд:</li>
+          </ol>
+
+          <div class="code-card">
+            <div class="code-header">
+              <span class="code-label">python · пул соединений, таймауты и разделение ошибок</span>
+              <button class="copy-btn">Копировать</button>
+            </div>
+            <pre><code data-lang="python">import httpx
+
+timeout = httpx.Timeout(
+    connect=5.0,   # установить TCP/TLS-соединение
+    read=60.0,     # ждать ответ (LLM может думать долго!)
+    write=10.0,    # отправить тело запроса
+    pool=5.0,      # ждать свободный слот в пуле соединений
+)
+
+async def call_llm(client: httpx.AsyncClient, url: str, payload: dict) -> dict:
+    try:
+        resp = await client.post(url, json=payload, timeout=timeout)
+        resp.raise_for_status()           # превратит 4xx/5xx в HTTPStatusError
+        return resp.json()
+    except httpx.HTTPStatusError as exc:
+        # Сервер ответил, но кодом ошибки (например, 401, 429, 500)
+        raise RuntimeError(f"LLM вернул HTTP {exc.response.status_code}") from exc
+    except httpx.RequestError as exc:
+        # Сеть оборвалась, DNS не ответил или сработал таймаут
+        raise RuntimeError(f"Сетевая ошибка при вызове LLM: {exc}") from exc</code></pre>
+          </div>
+          <p>
+            Обратите внимание на разницу между <code>HTTPStatusError</code> (429/500 — их часто стоит ретраить с паузой)
+            и <code>RequestError</code> (сетевой сбой или таймаут). Для 400/401 ретраить бессмысленно — ошибка в самом запросе или ключе.
+          </p>
+        </section>
+
+        <section class="lesson-section" id="streaming">
+          <h2><span class="sec-num">05</span> Потоковое чтение (стриминг ответов LLM)</h2>
+          <p>
+            Когда пользователь в чате видит, как ответ модели «печатается слово за словом», это работает не через ожидание всего JSON целиком,
+            а через потоковый HTTP-ответ (подробнее в разделе
+            <a class="ext-link" href="https://www.python-httpx.org/quickstart/#streaming-responses" target="_blank" rel="noopener noreferrer">Streaming Responses</a>).
+            В <code>httpx</code> для этого есть <code>client.stream(...)</code> и асинхронный построчный обход <code>aiter_lines()</code>:
+          </p>
+
+          <div class="code-card">
+            <div class="code-header">
+              <span class="code-label">python · построчный стриминг (мостик к SSE в Модуле 0.2)</span>
+              <button class="copy-btn">Копировать</button>
+            </div>
+            <pre><code data-lang="python">async def stream_llm(client: httpx.AsyncClient, url: str, payload: dict) -> None:
+    async with client.stream("POST", url, json=payload) as resp:
+        resp.raise_for_status()
+        async for line in resp.aiter_lines():
+            if line.startswith("data: "):
+                print(line[6:])  # дальше в Модуле 0.2 разберём формат SSE целиком!</code></pre>
+          </div>
+          <p>
+            Именно этот формат строк <code>data: ...</code> называется <strong>Server-Sent Events (SSE)</strong> — мы подробно разберём его
+            в следующем модуле курса (<strong>0.2: Веб, JSON Schema и SSE</strong>).
+          </p>
+        </section>
+
+        <section class="lesson-section" id="sources">
+          <h2><span class="sec-num">06</span> Первоисточники</h2>
+          <ul class="source-list">
+            <li><a class="ext-link" href="https://docs.python.org/3/reference/compound_stmts.html#the-with-statement" target="_blank" rel="noopener noreferrer">Python Reference — оператор with</a> — точная спецификация работы контекстных менеджеров.</li>
+            <li><a class="ext-link" href="https://docs.python.org/3/library/contextlib.html" target="_blank" rel="noopener noreferrer">Python Docs — contextlib</a> — утилиты для создания своих <code>with</code> / <code>async with</code>.</li>
+            <li><a class="ext-link" href="https://docs.python.org/3/library/pathlib.html" target="_blank" rel="noopener noreferrer">Python Docs — pathlib</a> — методы <code>resolve()</code>, <code>parents</code>, <code>rglob()</code> и <code>relative_to()</code>.</li>
+            <li><a class="ext-link" href="https://www.python-httpx.org/async/" target="_blank" rel="noopener noreferrer">HTTPX — Async Support</a> — работа с <code>httpx.AsyncClient</code> и пулом соединений.</li>
+            <li><a class="ext-link" href="https://www.python-httpx.org/advanced/timeouts/" target="_blank" rel="noopener noreferrer">HTTPX — Timeouts</a> — настройка раздельных таймаутов <code>connect / read / write / pool</code>.</li>
+            <li><a class="ext-link" href="https://www.python-httpx.org/quickstart/#streaming-responses" target="_blank" rel="noopener noreferrer">HTTPX — Streaming Responses</a> — потоковое чтение больших и SSE-ответов.</li>
+          </ul>
+        </section>
+
+        <div class="lesson-nav-row">
+          <a class="btn" href="asyncio-deep-dive.html">← Корутины и asyncio</a>
+          <a class="btn btn-primary" href="../01-python-modern.html#practice">К практике Модуля 0.1 →</a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

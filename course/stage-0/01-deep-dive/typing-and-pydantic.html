@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Типизация Python, dataclass и Pydantic v2 — конспект к Модулю 0.1</title>
+  <link rel="stylesheet" href="../../assets/style.css" />
+</head>
+<body>
+  <div class="mobile-bar">
+    <span style="font-weight:700;">Типизация и Pydantic</span>
+    <button class="mobile-menu-btn" data-menu-toggle>Меню</button>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="sidebar-brand" href="../../index.html">
+        <span class="brand-mark">AI</span>
+        <span>AI Agents Course</span>
+      </a>
+
+      <div>
+        <p class="sidebar-section-label">На этой странице</p>
+        <nav class="toc-list">
+          <a href="#how-typing-works">1. Как работает типизация</a>
+          <a href="#pep585-604">2. PEP 585 и PEP 604</a>
+          <a href="#typing-tools">3. Literal, TypedDict, Protocol</a>
+          <a href="#compare">4. dict vs dataclass vs Pydantic</a>
+          <a href="#pydantic-practice">5. Pydantic v2 для агентов</a>
+          <a href="#sources">6. Первоисточники</a>
+        </nav>
+      </div>
+
+      <div>
+        <p class="sidebar-section-label">Модуль 0.1 · Конспекты</p>
+        <nav class="sidebar-nav">
+          <a class="sidebar-link" href="../01-python-modern.html">
+            <span>← Обзор модуля 0.1</span>
+          </a>
+        </nav>
+        <div class="sidebar-subnav">
+          <a href="uv-and-envs.html">Окружения и uv</a>
+          <a class="active" href="typing-and-pydantic.html">Типизация и Pydantic</a>
+          <a href="asyncio-deep-dive.html">Корутины и asyncio</a>
+          <a href="pathlib-and-httpx.html">pathlib и httpx</a>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <a class="btn" href="../01-python-modern.html" style="width:100%; text-decoration:none;">← Вернуться в урок 0.1</a>
+        <button class="theme-toggle" data-theme-toggle>Светлая тема</button>
+      </div>
+    </aside>
+
+    <main class="main-wrap">
+      <div class="content">
+        <nav class="breadcrumbs" aria-label="Навигация">
+          <a href="../../index.html">Карта курса</a>
+          <span class="sep">/</span>
+          <a href="../01-python-modern.html">Модуль 0.1</a>
+          <span class="sep">/</span>
+          <span>Типизация и Pydantic</span>
+        </nav>
+
+        <header class="hero">
+          <div class="badges">
+            <span class="badge badge-accent">Подробный конспект</span>
+            <span class="badge">К разделу 2 урока 0.1</span>
+            <span class="badge badge-green">~15 мин чтения</span>
+          </div>
+          <h1>Типизация Python, <code>dataclass</code> и <code>Pydantic v2</code></h1>
+          <p class="hero-lead">
+            Почему аннотации типов в Python — это лишь «подсказки», а не броня компилятора; как читать современный синтаксис
+            <a class="ext-link" href="https://peps.python.org/pep-0585/" target="_blank" rel="noopener noreferrer">PEP 585</a>
+            и <a class="ext-link" href="https://peps.python.org/pep-0604/" target="_blank" rel="noopener noreferrer">PEP 604</a>;
+            и как <a class="ext-link" href="https://docs.pydantic.dev/" target="_blank" rel="noopener noreferrer">Pydantic v2</a>
+            защищает вашего агента от ненадёжного JSON из LLM.
+          </p>
+        </header>
+
+        <section class="lesson-section" id="how-typing-works">
+          <h2><span class="sec-num">01</span> Как реально работает типизация в Python?</h2>
+          <p>
+            В Java компилятор <code>javac</code> вообще не соберёт программу, если вы передали <code>String</code> туда, где ждут <code>int</code>.
+            В TypeScript ту же роль выполняет <code>tsc</code>: на этапе сборки он ловит ошибки, а после компиляции в JS типы стираются.
+          </p>
+          <p>
+            В Python нет отдельного шага компиляции в машинный код перед запуском. Python — язык с <strong>динамической типизацией</strong>:
+            типы привязаны к самим объектам в памяти, а не к переменным. Аннотации типов (<em>type hints</em>), описанные в модуле
+            <a class="ext-link" href="https://docs.python.org/3/library/typing.html" target="_blank" rel="noopener noreferrer">typing</a>,
+            появились позже и работают точно как подсказки для <strong>человека, IDE и статических анализаторов</strong>
+            (таких как <code>mypy</code> или <code>pyright</code>).
+          </p>
+
+          <div class="concept-box">
+            <div class="concept-box-title">Главное правило, которое нужно запомнить</div>
+            <p>
+              <strong>Сам интерпретатор Python не проверяет аннотации типов во время выполнения.</strong>
+              Он сохраняет их в специальном атрибуте <code>__annotations__</code>, чтобы ими могли воспользоваться сторонние инструменты —
+              например, IDE для автодополнения или <a class="ext-link" href="https://docs.pydantic.dev/" target="_blank" rel="noopener noreferrer">Pydantic</a>
+              для реальной проверки входящих данных в рантайме.
+            </p>
+          </div>
+        </section>
+
+        <section class="lesson-section" id="pep585-604">
+          <h2><span class="sec-num">02</span> Старый и новый синтаксис: PEP 585 и PEP 604</h2>
+          <p>
+            В статьях и старых репозиториях вам часто будет попадаться «многословная» запись из Python 3.8.
+            Начиная с Python 3.9–3.10 приняты два важных улучшения:
+            <a class="ext-link" href="https://peps.python.org/pep-0585/" target="_blank" rel="noopener noreferrer">PEP 585</a>
+            (встроенные коллекции поддерживают квадратные скобки) и
+            <a class="ext-link" href="https://peps.python.org/pep-0604/" target="_blank" rel="noopener noreferrer">PEP 604</a>
+            (объединение типов через вертикальную черту <code>|</code>).
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Старый стиль (до 3.9/3.10)</th>
+                  <th>Современный стиль (Python 3.12)</th>
+                  <th>Смысл</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>from typing import List</code> → <code>List[str]</code></td>
+                  <td><code>list[str]</code></td>
+                  <td>Список строк</td>
+                </tr>
+                <tr>
+                  <td><code>Dict[str, int]</code></td>
+                  <td><code>dict[str, int]</code></td>
+                  <td>Словарь «строка → целое число»</td>
+                </tr>
+                <tr>
+                  <td><code>Tuple[str, float]</code></td>
+                  <td><code>tuple[str, float]</code></td>
+                  <td>Кортеж фиксированной длины из строки и числа</td>
+                </tr>
+                <tr>
+                  <td><code>Optional[str]</code></td>
+                  <td><code>str | None</code></td>
+                  <td>Либо строка, либо <code>None</code> (аналог <code>string | null</code>)</td>
+                </tr>
+                <tr>
+                  <td><code>Union[int, str]</code></td>
+                  <td><code>int | str</code></td>
+                  <td>Одно из двух типов</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="lesson-section" id="typing-tools">
+          <h2><span class="sec-num">03</span> Главные конструкции <code>typing</code> для разработки агентов</h2>
+          <p>
+            Вам не нужно учить весь модуль <code>typing</code> наизусть. На практике в коде AI-агентов (и в таких библиотеках,
+            как LangGraph и PydanticAI) постоянно встречаются четыре вещи:
+          </p>
+
+          <h3><code>Literal</code> — закрытый список допустимых значений</h3>
+          <p>
+            Когда статус операции или название ветки роутинга может принимать только конкретные строки, используйте
+            <code>Literal["ok", "error"]</code>. Для IDE и анализатора это как union-тип <code>"ok" | "error"</code> в TypeScript.
+            Если случайно опечататься и написать <code>"okey"</code>, проверка типов сразу подсветит ошибку.
+          </p>
+
+          <h3><code>TypedDict</code> — типизированный словарь</h3>
+          <p>
+            В Python очень часто передают обычные словари <code>dict</code> — например, так устроено состояние графа (<code>State</code>)
+            в LangGraph. Обычный тип <code>dict[str, Any]</code> ничего не говорит о ключах, а <code>TypedDict</code> позволяет описать
+            точную структуру словаря, не превращая его в класс:
+          </p>
+          <div class="code-card">
+            <div class="code-header">
+              <span class="code-label">python · TypedDict и Protocol</span>
+              <button class="copy-btn">Копировать</button>
+            </div>
+            <pre><code data-lang="python">from typing import Literal, Protocol, TypedDict
+
+# 1. TypedDict описывает форму обычного dict (как interface для plain object в TS)
+class AgentState(TypedDict):
+    question: str
+    step: int
+    status: Literal["running", "waiting_human", "done"]
+
+state: AgentState = {"question": "Найди TODO", "step": 1, "status": "running"}
+
+# 2. Protocol — структурная типизация ("утиная" типизация с проверкой)
+# Любой класс с подходящим методом run() считается совместимым,
+# даже если он явно не наследуется от Tool!
+class Tool(Protocol):
+    name: str
+    def run(self, args: dict[str, str]) -> str: ...</code></pre>
+          </div>
+          <p>
+            Обратите внимание на <code>Protocol</code>: если вы писали на TypeScript или Go, это прямое отражение их интерфейсов —
+            наследоваться не обязательно, достаточно иметь нужные поля и методы.
+          </p>
+        </section>
+
+        <section class="lesson-section" id="compare">
+          <h2><span class="sec-num">04</span> Что выбрать: <code>dict</code>, <code>dataclass</code> или <code>Pydantic BaseModel</code>?</h2>
+          <p>
+            Это один из самых частых вопросов у тех, кто возвращается в Python (особенно хорошо его разбирает ArjanCodes в видео
+            <a class="ext-link" href="https://www.youtube.com/watch?v=0s-cswugZfI" target="_blank" rel="noopener noreferrer">Dataclasses vs Pydantic</a>).
+            В стандартной библиотеке есть модуль
+            <a class="ext-link" href="https://docs.python.org/3/library/dataclasses.html" target="_blank" rel="noopener noreferrer">dataclasses</a>:
+            декоратор <code>@dataclass</code> автоматически генерирует <code>__init__</code>, <code>__repr__</code> и сравнение
+            <code>__eq__</code> — почти как <code>record</code> в Java.
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Критерий</th>
+                  <th><code>dict</code></th>
+                  <th><code>@dataclass</code></th>
+                  <th><code>Pydantic BaseModel</code></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Откуда берётся</td>
+                  <td>Встроен</td>
+                  <td>Стандартная библиотека</td>
+                  <td>Внешний пакет <code>pydantic</code></td>
+                </tr>
+                <tr>
+                  <td>Валидация в рантайме</td>
+                  <td>Нет</td>
+                  <td>Нет (типы не проверяются!)</td>
+                  <td><strong>Да</strong> (через быстрое ядро <a class="ext-link" href="https://github.com/pydantic/pydantic-core" target="_blank" rel="noopener noreferrer">pydantic-core</a> на Rust)</td>
+                </tr>
+                <tr>
+                  <td>Парсинг JSON и JSON Schema</td>
+                  <td>Вручную через <code>json</code></td>
+                  <td>Вручную</td>
+                  <td>Из коробки (<code>model_validate_json</code>, <code>model_json_schema</code>)</td>
+                </tr>
+                <tr>
+                  <td>Когда выбирать</td>
+                  <td>Временный «мешок» данных, сериализация</td>
+                  <td><strong>Внутренние</strong> доверенные данные вашего кода</td>
+                  <td><strong>Границы системы:</strong> ответы LLM, HTTP API, конфиги, аргументы инструментов</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>
+            У <code>@dataclass</code> есть два полезных параметра, которые вы часто встретите:
+            <code>slots=True</code> (экономит память и чуть ускоряет доступ к полям, запрещая случайно создавать новые поля с опечаткой)
+            и <code>frozen=True</code> (делает объект неизменяемым, как Java <code>record</code>).
+          </p>
+        </section>
+
+        <section class="lesson-section" id="pydantic-practice">
+          <h2><span class="sec-num">05</span> <code>Pydantic v2</code> на практике для AI-агентов</h2>
+          <p>
+            В документации по
+            <a class="ext-link" href="https://docs.pydantic.dev/latest/concepts/models/" target="_blank" rel="noopener noreferrer">моделям Pydantic</a>
+            и <a class="ext-link" href="https://docs.pydantic.dev/latest/concepts/validators/" target="_blank" rel="noopener noreferrer">валидаторам</a>
+            есть всё, чтобы построить надёжный контракт между вашим кодом и LLM. Разберём полный цикл на примере аргументов
+            для инструмента поиска:
+          </p>
+
+          <div class="code-card">
+            <div class="code-header">
+              <span class="code-label">python · полный цикл валидации и JSON Schema</span>
+              <button class="copy-btn">Копировать</button>
+            </div>
+            <pre><code data-lang="python">from typing import Literal
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+class SearchArgs(BaseModel):
+    query: str = Field(min_length=2, description="Подстрока или шаблон для поиска")
+    directory: str = Field(default=".", description="Папка внутри sandbox")
+    mode: Literal["exact", "regex"] = "exact"
+    limit: int = Field(default=20, ge=1, le=100)
+
+    # Пользовательская проверка конкретного поля
+    @field_validator("directory")
+    @classmethod
+    def no_absolute_path(cls, value: str) -> str:
+        if value.startswith("/") or ".." in value:
+            raise ValueError("Разрешён только относительный путь внутри sandbox")
+        return value
+
+# Шаг A: модель прислала строку JSON -> проверяем и превращаем в объект
+try:
+    args = SearchArgs.model_validate_json('{"query": "TODO", "limit": 5}')
+    print(args.model_dump())  # {'query': 'TODO', 'directory': '.', 'mode': 'exact', 'limit': 5}
+except ValidationError as exc:
+    # Не роняем агента! Отправляем ошибку обратно модели как данные
+    print({"error": exc.errors()})
+
+# Шаг B: получаем схему для поля "parameters" в Tool Calling
+schema = SearchArgs.model_json_schema()</code></pre>
+          </div>
+
+          <h3>Что на самом деле возвращает <code>SearchArgs.model_json_schema()</code>?</h3>
+          <p>
+            Полезно один раз увидеть глазами, что именно уходит в LLM API (подробнее см. раздел про
+            <a class="ext-link" href="https://docs.pydantic.dev/latest/concepts/json_schema/" target="_blank" rel="noopener noreferrer">генерацию JSON Schema</a>):
+          </p>
+          <div class="code-card">
+            <div class="code-header">
+              <span class="code-label">json · сгенерированная схема</span>
+              <button class="copy-btn">Копировать</button>
+            </div>
+            <pre><code data-lang="javascript">{
+  "properties": {
+    "query": {
+      "description": "Подстрока или шаблон для поиска",
+      "minLength": 2,
+      "title": "Query",
+      "type": "string"
+    },
+    "directory": {
+      "default": ".",
+      "description": "Папка внутри sandbox",
+      "title": "Directory",
+      "type": "string"
+    },
+    "mode": {
+      "default": "exact",
+      "enum": ["exact", "regex"],
+      "title": "Mode",
+      "type": "string"
+    },
+    "limit": {
+      "default": 20,
+      "maximum": 100,
+      "minimum": 1,
+      "title": "Limit",
+      "type": "integer"
+    }
+  },
+  "required": ["query"],
+  "title": "SearchArgs",
+  "type": "object"
+}</code></pre>
+          </div>
+
+          <div class="callout callout-warn">
+            <div class="callout-title">Нюанс: приведение типов (lax) vs строгий режим (strict)</div>
+            <p>
+              По умолчанию Pydantic пытается «бережно привести» похожие типы: строка <code>"42"</code> превратится в число <code>42</code>.
+              Для HTTP-форм это удобно, но если вам нужно жёстко отклонять <code>"42"</code> как неверный тип от LLM,
+              передайте <code>strict=True</code>: например, <code>SearchArgs.model_validate_json(raw, strict=True)</code>.
+            </p>
+          </div>
+        </section>
+
+        <section class="lesson-section" id="sources">
+          <h2><span class="sec-num">06</span> Первоисточники</h2>
+          <ul class="source-list">
+            <li><a class="ext-link" href="https://docs.python.org/3/library/typing.html" target="_blank" rel="noopener noreferrer">Python Docs — модуль typing</a> — официальный справочник по аннотациям типов.</li>
+            <li><a class="ext-link" href="https://peps.python.org/pep-0585/" target="_blank" rel="noopener noreferrer">PEP 585 — Built-in Generics</a> — переход на <code>list[str]</code> и <code>dict[str, int]</code>.</li>
+            <li><a class="ext-link" href="https://peps.python.org/pep-0604/" target="_blank" rel="noopener noreferrer">PEP 604 — Union Syntax (X | Y)</a> — запись <code>str | None</code> вместо <code>Optional[str]</code>.</li>
+            <li><a class="ext-link" href="https://docs.python.org/3/library/dataclasses.html" target="_blank" rel="noopener noreferrer">Python Docs — dataclasses</a> — параметры <code>slots</code>, <code>frozen</code> и значения по умолчанию.</li>
+            <li><a class="ext-link" href="https://docs.pydantic.dev/latest/concepts/models/" target="_blank" rel="noopener noreferrer">Pydantic v2 — Models</a> — создание <code>BaseModel</code>, <code>model_validate_json</code> и <code>model_dump</code>.</li>
+            <li><a class="ext-link" href="https://docs.pydantic.dev/latest/concepts/validators/" target="_blank" rel="noopener noreferrer">Pydantic v2 — Validators</a> — пользовательские проверки через <code>@field_validator</code>.</li>
+            <li><a class="ext-link" href="https://docs.pydantic.dev/latest/concepts/json_schema/" target="_blank" rel="noopener noreferrer">Pydantic v2 — JSON Schema</a> — генерация схем для LLM Tool Calling.</li>
+            <li><a class="ext-link" href="https://www.youtube.com/watch?v=0s-cswugZfI" target="_blank" rel="noopener noreferrer">ArjanCodes — Dataclasses vs Pydantic</a> — практическое сравнение, когда что выбирать.</li>
+          </ul>
+        </section>
+
+        <div class="lesson-nav-row">
+          <a class="btn" href="uv-and-envs.html">← Окружения и uv</a>
+          <a class="btn btn-primary" href="asyncio-deep-dive.html">Дальше: Корутины и asyncio →</a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

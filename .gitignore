@@ -1,0 +1,21 @@
+# Локальный черновик с вложенным .git и .venv
+py-project/
+
+# Виртуальные окружения и кэш Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Секреты и локальные переменные окружения
+.env
+.env.*
+
+# IDE и ОС
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Корутины, Event Loop и asyncio — конспект к Модулю 0.1</title>
+  <link rel="stylesheet" href="../../assets/style.css" />
+</head>
+<body>
+  <div class="mobile-bar">
+    <span style="font-weight:700;">Корутины и asyncio</span>
+    <button class="mobile-menu-btn" data-menu-toggle>Меню</button>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="sidebar-brand" href="../../index.html">
+        <span class="brand-mark">AI</span>
+        <span>AI Agents Course</span>
+      </a>
+
+      <div>
+        <p class="sidebar-section-label">На этой странице</p>
+        <nav class="toc-list">
+          <a href="#coroutine">1. Что такое корутина</a>
+          <a href="#event-loop">2. Event Loop по шагам</a>
+          <a href="#three-pillars">3. Coroutine, Task, Future</a>
+          <a href="#gil">4. Concurrency vs Parallelism и GIL</a>
+          <a href="#prod-patterns">5. Паттерны продакшена</a>
+          <a href="#mistakes">6. 5 частых ошибок</a>
+          <a href="#sources">7. Первоисточники</a>
+        </nav>
+      </div>
+
+      <div>
+        <p class="sidebar-section-label">Модуль 0.1 · Конспекты</p>
+        <nav class="sidebar-nav">
+          <a class="sidebar-link" href="../01-python-modern.html">
+            <span>← Обзор модуля 0.1</span>
+          </a>
+        </nav>
+        <div class="sidebar-subnav">
+          <a href="uv-and-envs.html">Окружения и uv</a>
+          <a href="typing-and-pydantic.html">Типизация и Pydantic</a>
+          <a class="active" href="asyncio-deep-dive.html">Корутины и asyncio</a>
+          <a href="pathlib-and-httpx.html">pathlib и httpx</a>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <a class="btn" href="../01-python-modern.html" style="width:100%; text-decoration:none;">← Вернуться в урок 0.1</a>
+        <button class="theme-toggle" data-theme-toggle>Светлая тема</button>
+      </div>
+    </aside>
+
+    <main class="main-wrap">
+      <div class="content">
+        <nav class="breadcrumbs" aria-label="Навигация">
+          <a href="../../index.html">Карта курса</a>
+          <span class="sep">/</span>
+          <a href="../01-python-modern.html">Модуль 0.1</a>
+          <span class="sep">/</span>
+          <span>Корутины и asyncio</span>
+        </nav>
+
+        <header class="hero">
+          <div class="badges">
+            <span class="badge badge-accent">Подробный конспект</span>
+            <span class="badge">К разделу 3 урока 0.1</span>
+            <span class="badge badge-green">~18 мин чтения</span>
+          </div>
+          <h1>Корутины, Event Loop и <code>asyncio</code> с самого начала</h1>
+          <p class="hero-lead">
+            Самый спокойный и наглядный разбор асинхронного Python: что такое корутина без заумной терминологии,
+            как Event Loop переключает задачи по миллисекундам, зачем нужен <code>TaskGroup</code> и как не получить
+            ошибку <code>429 Too Many Requests</code> при работе с LLM.
+          </p>
+        </header>
+
+        <!-- ===================== 1. КОРУТИНА ===================== -->
+        <section class="lesson-section" id="coroutine">
+          <h2><span class="sec-num">01</span> Что такое корутина на самом деле?</h2>
+          <p>
+            Обычная функция в Python (как и метод в Java) устроена просто: вы её вызвали, она выполняется от первой строчки
+            до <code>return</code>, и пока она работает, никто другой в этом же потоке не получает управление.
+            Если внутри обычной функции вы ждёте ответ от OpenAI API 2 секунды, весь поток просто стоит и ничего не делает.
+          </p>
+
+          <div class="concept-box">
+            <div class="concept-box-title">Простое определение корутины</div>
+            <p>
+              <strong>Корутина</strong> (от англ. <em>co-routine</em> — «совместно работающая подпрограмма») — это особая функция,
+              объявленная через <code>async def</code>, которая <strong>умеет сама ставить себя на паузу</strong> в местах со словом
+              <code>await</code>, запоминать свои локальные переменные (будто положили закладку в книгу) и отдавать управление другим
+              задачам. Когда ожидание закончится, она продолжится <strong>ровно с той же самой строчки</strong>.
+            </p>
+          </div>
+
+          <h3>Аналогия из жизни: бариста в кофейне</h3>
+          <p>
+            Представьте одного бариста (это один поток Python). Если он обслуживает клиентов <em>синхронно</em>, он берёт заказ на латте,
+            включает кофемашину и 60 секунд просто смотрит на неё, не принимая следующий заказ. Очередь растёт.
+          </p>
+          <p>
+            Асинхронный бариста работает как корутина: нажал кнопку на кофемашине (начался сетевой запрос),
+            мысленно поставил «закладку» (<code>await</code>) и пока кофе готовится, <strong>тут же принял оплату у следующего гостя</strong>.
+            Когда машина подала сигнал (пришёл ответ от сервера), бариста возвращается к первому стакану.
+            Бариста по-прежнему <strong>один</strong> — но за ту же минуту он обслужил втрое больше людей.
+          </p>
+
+          <h3>Важнейшее отличие Python от JavaScript: «холодная» корутина</h3>
+          <p>
+            Когда вы пишете в коде вызов обычной функции <code>sum(a, b)</code>, она выполняется мгновенно.
+            В JavaScript вызов <code>async function fetchDocs()</code> тоже <strong>сразу стартует</strong> и возвращает уже бегущий
+            («горячий») <code>Promise</code>.
+          </p>
+          <p>
+            В Python всё иначе, и на этом часто спотыкаются разработчики с опытом в JS:
+          </p>
+          <div class="code-card">
+            <div class="code-header">
+              <span class="code-label">python · «холодная» корутина</span>
+              <button class="copy-btn">Копировать</button>
+            </div>
+            <pre><code data-lang="python">import asyncio
+
+async def fetch_docs() -> str:
+    print("Начал запрос к документации")
+    await asyncio.sleep(0.5)   # имитация ожидания сети
+    return "Текст документации"
+
+# ВНИМАНИЕ: здесь print("Начал запрос...") НЕ ВЫПОЛНИТСЯ!
+coro = fetch_docs()
+print(type(coro))              # &lt;class 'coroutine'&gt; — просто «задание-черновик»
+
+# Код внутри начнёт выполняться только когда мы передадим корутину в await или Event Loop:
+result = asyncio.run(coro)
+print(result)                  # "Текст документации"</code></pre>
+          </div>
+          <p>
+            Думайте о вызове <code>fetch_docs()</code> в Python как о <strong>выписанном рецепте или билете</strong>, а не о самом действии.
+            Чтобы корутина ожила, её нужно отдать в <code>await</code> (ждать прямо здесь), обернуть в <code>asyncio.create_task()</code>
+            (поставить в очередь Event Loop) или запустить как корень программы через <code>asyncio.run()</code>.
+          </p>
+        </section>
+
+        <!-- ===================== 2. EVENT LOOP ===================== -->
+        <section class="lesson-section" id="event-loop">
+          <h2><span class="sec-num">02</span> Что такое Event Loop? Пошаговая трасса</h2>
+          <p>
+            Если корутины умеют ставить себя на паузу, кто решает, <em>какую</em> корутину разбудить следующей?
+            Этим занимается <strong>Event Loop (цикл событий)</strong> — диспетчер внутри модуля
+            <a class="ext-link" href="https://docs.python.org/3/library/asyncio.html" target="_blank" rel="noopener noreferrer">asyncio</a>.
+            Он крутится в одном потоке и следит за списком задач: «кто готов работать прямо сейчас», а «кто ждёт ответа от операционной системы по сети».
+          </p>
+          <p>
+            Посмотрим буквально по миллисекундам, как выполняются две задачи: <code>fetch_docs()</code> (ждёт сеть 0.9 с)
+            и <code>query_db()</code> (ждёт базу 0.5 с):
+          </p>
+
+          <div class="step-trace">
+            <div class="trace-step">
+              <span class="trace-time">0.000 с</span>
+              <div><strong>Event Loop</strong> стартует <code>fetch_docs()</code>. Она формирует HTTP-запрос, доходит до <code>await client.get(...)</code>, отдаёт сокет ОС и <strong>ставит себя на паузу</strong>.</div>
+            </div>
+            <div class="trace-step trace-pause">
+              <span class="trace-time">0.002 с</span>
+              <div>Пока сеть везёт байты для документации, <strong>Event Loop</strong> не ждёт зря — он тут же переключается на <code>query_db()</code>. Та отправляет SQL-запрос, доходит до <code>await db.fetch(...)</code> и тоже <strong>уходит на паузу</strong>.</div>
+            </div>
+            <div class="trace-step">
+              <span class="trace-time">0.004 с</span>
+              <div>Обе задачи ждут I/O. Event Loop спокойно «спит» на системном вызове ОС (Windows IOCP / Linux <code>epoll</code>) и <strong>почти не тратит CPU</strong>.</div>
+            </div>
+            <div class="trace-step trace-done">
+              <span class="trace-time">0.502 с</span>
+              <div>ОС сообщает: «Пришёл ответ из БД!». Event Loop снимает <code>query_db()</code> с паузы — она продолжается ровно после <code>await</code> и возвращает строки из базы.</div>
+            </div>
+            <div class="trace-step trace-done">
+              <span class="trace-time">0.900 с</span>
+              <div>ОС сообщает: «Пришёл ответ документации!». Event Loop будит <code>fetch_docs()</code>, та завершает разбор JSON и возвращает текст.</div>
+            </div>
+          </div>
+
+          <p>
+            Заметили ключевую мысль? Никаких потоков ОС не создавалось, никаких блокировок (mutex) между переменными не понадобилось —
+            задачи <strong>никогда не перебивают друг друга посреди строчки кода</strong>. Переключение возможно только там,
+            где программист явно написал <code>await</code>. Именно это называется <strong>кооперативной многозадачностью</strong>.
+          </p>
+          <p>
+            Эту ментальную модель очень точно раскрывает доклад Łukasz Langa
+            <a class="ext-link" href="https://www.youtube.com/watch?v=mO01x1hM04w" target="_blank" rel="noopener noreferrer">Thinking In Coroutines</a>
+            и подробный практический разбор
+            <a class="ext-link" href="https://realpython.com/asyncio-python/" target="_blank" rel="noopener noreferrer">Real Python: asyncio Walkthrough</a>.
+          </p>
+        </section>
+
+        <!-- ===================== 3. ТРИ КИТА ===================== -->
+        <section class="lesson-section" id="three-pillars">
+          <h2><span class="sec-num">03</span> Три понятия, которые часто путают: Coroutine, Task и Future</h2>
+          <p>
+            Читая документацию <a class="ext-link" href="https://docs.python.org/3/library/asyncio.html" target="_blank" rel="noopener noreferrer">asyncio</a>,
+            вы встретите эти три слова рядом. Вот как разложить их по полочкам:
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Понятие</th>
+                  <th>Что это простыми словами</th>
+                  <th>Когда встречаете</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Coroutine</strong> (корутина)</td>
+                  <td>«Черновик» работы, возвращённый вызовом <code>async def</code>. Пока не запущен.</td>
+                  <td>Каждый раз при вызове <code>async</code>-функции.</td>
+                </tr>
+                <tr>
+                  <td><strong>Task</strong> (задача)</td>
+                  <td>Обёртка над корутиной, <strong>уже поставленная в очередь Event Loop</strong>. Начинает выполняться при ближайшем переключении.</td>
+                  <td><code>tg.create_task(...)</code> или <code>asyncio.create_task(...)</code>.</td>
+                </tr>
+                <tr>
+                  <td><strong>Future</strong> (фьючерс)</td>
+                  <td>Низкоуровневая «пустая коробка» под будущий результат (аналог <code>CompletableFuture</code> в Java).</td>
+                  <td>В основном внутри библиотек; в прикладном коде почти не создают вручную.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="callout callout-warn">
+            <div class="callout-title">Важная деталь: сохраняйте ссылку на Task!</div>
+            <p>
+              Если вы вызвали <code>asyncio.create_task(bg_job())</code> и никуда не записали результат,
+              сборщик мусора Python может удалить задачу прямо посреди выполнения! Поэтому либо храните ссылки в множестве
+              (<code>tasks.add(t)</code>), либо — что гораздо чище и безопаснее — используйте <code>asyncio.TaskGroup</code>.
+            </p>
+          </div>
+        </section>
+
+        <!-- ===================== 4. CONCURRENCY VS PARALLELISM ===================== -->
+        <section class="lesson-section" id="gil">
+          <h2><span class="sec-num">04</span> Concurrency ≠ Parallelism и при чём здесь GIL</h2>
+          <p>
+            У новичков часто возникает вопрос: «Если у меня 8 ядер CPU, ускорит ли <code>asyncio</code> тяжёлые вычисления на Python?»
+            Короткий ответ — <strong>нет</strong>.
+          </p>
+          <ul>
+            <li><strong>Concurrency (конкурентность)</strong> — умение <em>управлять несколькими задачами одновременно</em>, переключаясь между ними, пока одни ждут I/O (сеть, диск, БД). Это ровно то, для чего создан <code>asyncio</code>.</li>
+            <li><strong>Parallelism (параллелизм)</strong> — физическое выполнение кода в <em>одну и ту же наносекунду</em> на нескольких ядрах CPU.</li>
+          </ul>
+          <p>
+            В стандартном CPython есть <strong>GIL (Global Interpreter Lock)</strong> — глобальная блокировка, которая в один момент времени
+            позволяет выполнять байткод Python только одному потоку (даже в многопоточной программе). Но когда поток ждёт ответа от сети
+            или запускает нативный код (Rust/C), GIL отпускается.
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Тип задачи в AI-агенте</th>
+                  <th>Пример</th>
+                  <th>Правильный инструмент</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>I/O-bound</strong> (ждём сеть/БД)</td>
+                  <td>Запросы к LLM API, MCP-серверам, PostgreSQL, HTTP</td>
+                  <td><code>asyncio</code> + <code>httpx.AsyncClient</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Синхронный I/O</strong> (старая библиотека без async)</td>
+                  <td>Блокирующий SDK, чтение файла на 500 МБ</td>
+                  <td><code>await asyncio.to_thread(fn, arg)</code></td>
+                </tr>
+                <tr>
+                  <td><strong>CPU-bound</strong> (тяжёлый расчёт на Python)</td>
+                  <td>Парсинг огромных PDF, обработка изображений</td>
+                  <td><code>ProcessPoolExecutor</code> (отдельные процессы)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ===================== 5. ПРОДАКШЕН-ПАТТЕРНЫ ===================== -->
+        <section class="lesson-section" id="prod-patterns">
+          <h2><span class="sec-num">05</span> Современные паттерны продакшена (Python 3.11–3.12)</h2>
+
+          <h3>1. <code>asyncio.TaskGroup</code> и <code>except*</code> (Structured Concurrency)</h3>
+          <p>
+            В Python 3.11 появился
+            <a class="ext-link" href="https://docs.python.org/3/library/asyncio-task.html#task-groups" target="_blank" rel="noopener noreferrer">asyncio.TaskGroup</a>.
+            Его идея проста: <strong>группа задач имеет чёткое начало и чёткий конец</strong> (блок <code>async with</code>).
+            Вы не выйдете из блока, пока все задачи внутри не завершатся. А если одна упадёт с исключением, группа аккуратно
+            отменит все остальные и упакует ошибки в <code>ExceptionGroup</code> — для их перехвата в Python добавили синтаксис
+            <code>except*</code> (см. раздел о
+            <a class="ext-link" href="https://docs.python.org/3/tutorial/errors.html#raising-and-handling-multiple-unrelated-exceptions" target="_blank" rel="noopener noreferrer">множественных исключениях</a>).
+          </p>
+
+          <div class="code-card">
+            <div class="code-header">
+              <span class="code-label">python · TaskGroup + timeout + except*</span>
+              <button class="copy-btn">Копировать</button>
+            </div>
+            <pre><code data-lang="python">import asyncio
+
+async def collect_context() -> None:
+    try:
+        async with asyncio.timeout(3.0):
+            async with asyncio.TaskGroup() as tg:
+                t1 = tg.create_task(fetch_docs())
+                t2 = tg.create_task(query_db())
+        print("Оба результата готовы:", t1.result(), t2.result())
+    except TimeoutError:
+        print("Агент не уложился в 3 секунды — аккуратно все задачи отменены")
+    except* ValueError as eg:
+        # Ловим только ValueError из группы упавших задач
+        print("Ошибки валидации:", eg.exceptions)</code></pre>
+          </div>
+
+          <h3>2. Когда падение одного инструмента НЕ должно ломать остальные</h3>
+          <p>
+            В агентах часто бывает наоборот: мы вызвали 3 поисковых источника, один вернул 500, но два других нашли полезные данные.
+            Тогда вместо <code>TaskGroup</code> берут <code>asyncio.gather(..., return_exceptions=True)</code> — ошибка придёт в списке
+            результатов как обычный объект исключения, и мы сможем передать её модели в JSON.
+          </p>
+
+          <h3>3. Ограничение конкурентности: <code>asyncio.Semaphore</code></h3>
+          <p>
+            Представьте, что агент нашёл 200 документов и хочет одновременно отправить 200 запросов к API эмбеддингов.
+            Без ограничителя провайдер мгновенно ответит <code>HTTP 429 Too Many Requests</code>.
+            Семафор — это «турникет» на <code>N</code> одновременных запросов:
+          </p>
+          <div class="code-card">
+            <div class="code-header">
+              <span class="code-label">python · asyncio.Semaphore (не больше 5 запросов сразу)</span>
+              <button class="copy-btn">Копировать</button>
+            </div>
+            <pre><code data-lang="python">sem = asyncio.Semaphore(5)  # не более 5 параллельных вызовов одновременно
+
+async def fetch_with_limit(url: str) -> str:
+    async with sem:
+        return await call_api(url)</code></pre>
+          </div>
+        </section>
+
+        <!-- ===================== 6. 5 ОШИБОК ===================== -->
+        <section class="lesson-section" id="mistakes">
+          <h2><span class="sec-num">06</span> 5 классических ошибок в <code>asyncio</code></h2>
+          <ol>
+            <li><strong>Забыли <code>await</code> перед вызовом корутины:</strong> вместо результата в переменной окажется объект <code>&lt;coroutine object ...&gt;</code>, а код даже не запустился.</li>
+            <li><strong>Последовательный <code>await</code> там, где нужна параллельность:</strong> три независимых <code>await a(); await b(); await c()</code> складывают время задержек вместо того, чтобы идти одновременно через <code>TaskGroup</code>.</li>
+            <li><strong>Блокирующий код внутри <code>async def</code>:</strong> обычный <code>time.sleep()</code>, <code>requests.get()</code> или тяжёлый цикл замораживает весь Event Loop. Заменяйте на <code>asyncio.sleep()</code>, <code>httpx.AsyncClient</code> или <code>asyncio.to_thread()</code>.</li>
+            <li><strong>Отсутствие таймаута:</strong> один зависший внешний сервис способен держать воркер агента бесконечно. Всегда оборачивайте сетевые вызовы в <code>asyncio.timeout(...)</code> или таймаут клиента.</li>
+            <li><strong>Игнорирование отмены (<code>CancelledError</code>):</strong> не пишите голый <code>except BaseException:</code> (или не глотайте <code>CancelledError</code>), иначе Event Loop не сможет остановить зависшую задачу по таймауту.</li>
+          </ol>
+
+          <div class="compare-pair">
+            <div class="code-card">
+              <div class="code-header bad">
+                <span class="code-label">✗ Плохо · блокирует Event Loop</span>
+                <button class="copy-btn">Копировать</button>
+              </div>
+              <pre><code data-lang="python">import time, requests
+
+async def bad_tool(url: str) -> str:
+    time.sleep(1)              # стоп для всего цикла!
+    return requests.get(url).text</code></pre>
+            </div>
+            <div class="code-card">
+              <div class="code-header good">
+                <span class="code-label">✓ Хорошо · не блокирует</span>
+                <button class="copy-btn">Копировать</button>
+              </div>
+              <pre><code data-lang="python">import asyncio, httpx
+
+async def good_tool(client: httpx.AsyncClient, url: str) -> str:
+    await asyncio.sleep(1)     # отдаёт управление Event Loop
+    r = await client.get(url, timeout=15.0)
+    return r.text</code></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== 7. ИСТОЧНИКИ ===================== -->
+        <section class="lesson-section" id="sources">
+          <h2><span class="sec-num">07</span> Первоисточники</h2>
+          <ul class="source-list">
+            <li><a class="ext-link" href="https://docs.python.org/3/library/asyncio.html" target="_blank" rel="noopener noreferrer">Python Docs — модуль asyncio</a> — официальный справочник по Event Loop, корутинам и задачам.</li>
+            <li><a class="ext-link" href="https://docs.python.org/3/library/asyncio-task.html#task-groups" target="_blank" rel="noopener noreferrer">Python Docs — asyncio.TaskGroup</a> — structured concurrency и обработка ошибок в Python 3.11+.</li>
+            <li><a class="ext-link" href="https://docs.python.org/3/tutorial/errors.html#raising-and-handling-multiple-unrelated-exceptions" target="_blank" rel="noopener noreferrer">Python Tutorial — ExceptionGroup и except*</a> — как корректно ловить ошибки из <code>TaskGroup</code>.</li>
+            <li><a class="ext-link" href="https://realpython.com/asyncio-python/" target="_blank" rel="noopener noreferrer">Real Python — asyncio Walkthrough</a> — подробный практический гайд с живыми примерами.</li>
+            <li><a class="ext-link" href="https://www.youtube.com/watch?v=mO01x1hM04w" target="_blank" rel="noopener noreferrer">Łukasz Langa — Thinking In Coroutines (PyCon)</a> — видео о правильной ментальной модели корутин.</li>
+          </ul>
+        </section>
+
+        <div class="lesson-nav-row">
+          <a class="btn" href="typing-and-pydantic.html">← Типизация и Pydantic</a>
+          <a class="btn btn-primary" href="pathlib-and-httpx.html">Дальше: pathlib и httpx →</a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Курс: Разработка AI-агентов в продакшене</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <div class="mobile-bar">
+    <span style="font-weight:700;">AI Agents Course</span>
+    <button class="mobile-menu-btn" data-menu-toggle>Меню</button>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="sidebar-brand" href="index.html">
+        <span class="brand-mark">AI</span>
+        <span>AI Agents Course</span>
+      </a>
+
+      <div class="sidebar-progress">
+        <div class="sidebar-progress-top">
+          <span>Прогресс Этапа 0</span>
+          <strong data-progress-text>0 / 4 (0%)</strong>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" data-progress-fill></div>
+        </div>
+      </div>
+
+      <div>
+        <p class="sidebar-section-label">Этап 0 · База</p>
+        <nav class="sidebar-nav">
+          <a class="sidebar-link" data-sidebar-module="0.1" href="stage-0/01-python-modern.html">
+            <span>0.1 Современный Python</span>
+            <span class="nav-dot"></span>
+          </a>
+          <div class="sidebar-subnav">
+            <a href="stage-0/01-deep-dive/uv-and-envs.html">Окружения и uv</a>
+            <a href="stage-0/01-deep-dive/typing-and-pydantic.html">Типизация и Pydantic</a>
+            <a href="stage-0/01-deep-dive/asyncio-deep-dive.html">Корутины и asyncio</a>
+            <a href="stage-0/01-deep-dive/pathlib-and-httpx.html">pathlib и httpx</a>
+          </div>
+          <span class="sidebar-link disabled">
+            <span>0.2 Веб, JSON Schema, SSE</span>
+            <span class="nav-dot"></span>
+          </span>
+          <span class="sidebar-link disabled">
+            <span>0.3 Математика для RAG</span>
+            <span class="nav-dot"></span>
+          </span>
+          <span class="sidebar-link disabled">
+            <span>0.4 PostgreSQL и индексы</span>
+            <span class="nav-dot"></span>
+          </span>
+        </nav>
+      </div>
+
+      <div>
+        <p class="sidebar-section-label">Дальше в программе</p>
+        <nav class="sidebar-nav">
+          <span class="sidebar-link disabled"><span>Этап 1 · Анатомия LLM</span></span>
+          <span class="sidebar-link disabled"><span>Этап 2 · Паттерны и State</span></span>
+          <span class="sidebar-link disabled"><span>Этап 3 · Память и RAG</span></span>
+          <span class="sidebar-link disabled"><span>Этап 4 · MCP и Security</span></span>
+          <span class="sidebar-link disabled"><span>Этап 5 · Evals и Tracing</span></span>
+          <span class="sidebar-link disabled"><span>Этап 6 · Multi-agent Prod</span></span>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="theme-toggle" data-theme-toggle>Светлая тема</button>
+      </div>
+    </aside>
+
+    <main class="main-wrap">
+      <div class="content">
+        <header class="hero">
+          <div class="badges">
+            <span class="badge badge-accent">Личный учебник</span>
+            <span class="badge">Python 3.12 + uv</span>
+            <span class="badge">Параллели: Java &amp; JS/TS</span>
+          </div>
+          <h1>Разработка AI-агентов для продакшена</h1>
+          <p class="hero-lead">
+            Интерактивный курс без воды: короткие уроки, живые симуляторы, сравнения с Java и JavaScript,
+            проверенные ссылки на документацию и компактные практические скрипты.
+          </p>
+        </header>
+
+        <div class="callout callout-env">
+          <div class="callout-title">Как устроен этот курс</div>
+          <ul>
+            <li><strong>Теория и схемы</strong> — читаются здесь, в браузере (есть тёмная и светлая тема).</li>
+            <li><strong>Прогресс и квизы</strong> — сохраняются локально в браузере (<code>localStorage</code>).</li>
+            <li><strong>Практика</strong> — обычные <code>.py</code>-файлы в папке <code>stage-0-practice/</code>, запускаются из терминала.</li>
+            <li><strong>Достоверность</strong> — каждая ссылка в уроках предварительно проверяется по первоисточникам.</li>
+          </ul>
+        </div>
+
+        <section class="lesson-section" id="roadmap">
+          <h2><span class="sec-num">MAP</span> Программа обучения (6 этапов)</h2>
+
+          <div class="stage-grid">
+            <article class="stage-card current">
+              <div class="stage-head">
+                <h3 class="stage-title">Этап 0. База и пререквизиты</h3>
+                <span class="badge badge-accent">В процессе</span>
+              </div>
+              <p class="stage-desc">
+                Фундамент перед написанием агентов: современный Python, контракты HTTP/JSON Schema/SSE,
+                интуиция векторов для RAG и индексы PostgreSQL.
+              </p>
+
+              <div class="module-list">
+                <a class="module-item" href="stage-0/01-python-modern.html">
+                  <div class="module-item-left">
+                    <span class="module-code">0.1</span>
+                    <div>
+                      <div class="module-item-title">Современный Python для AI-агентов</div>
+                      <div class="module-item-sub">uv, типизация, Pydantic v2, asyncio, pathlib, httpx · ~45 мин</div>
+                    </div>
+                  </div>
+                  <span class="badge badge-accent" data-module-status="0.1">Открыть</span>
+                </a>
+                <div class="module-sublinks">
+                  <a class="module-sublink" href="stage-0/01-deep-dive/uv-and-envs.html">Конспект: окружения и uv</a>
+                  <a class="module-sublink" href="stage-0/01-deep-dive/typing-and-pydantic.html">Конспект: типизация и Pydantic</a>
+                  <a class="module-sublink" href="stage-0/01-deep-dive/asyncio-deep-dive.html">Конспект: корутины и asyncio</a>
+                  <a class="module-sublink" href="stage-0/01-deep-dive/pathlib-and-httpx.html">Конспект: pathlib и httpx</a>
+                </div>
+
+                <div class="module-item locked">
+                  <div class="module-item-left">
+                    <span class="module-code">0.2</span>
+                    <div>
+                      <div class="module-item-title">Веб и API: HTTP, JSON Schema и SSE</div>
+                      <div class="module-item-sub">Контракты Tool Calling, Structured Outputs, стриминг токенов</div>
+                    </div>
+                  </div>
+                  <span class="badge">Далее</span>
+                </div>
+
+                <div class="module-item locked">
+                  <div class="module-item-left">
+                    <span class="module-code">0.3</span>
+                    <div>
+                      <div class="module-item-title">Базовая математика для RAG</div>
+                      <div class="module-item-sub">Векторы, скалярное произведение, косинусное сходство с интерактивом</div>
+                    </div>
+                  </div>
+                  <span class="badge">Скоро</span>
+                </div>
+
+                <div class="module-item locked">
+                  <div class="module-item-left">
+                    <span class="module-code">0.4</span>
+                    <div>
+                      <div class="module-item-title">PostgreSQL и индексы</div>
+                      <div class="module-item-sub">B-Tree, GIN, EXPLAIN — фундамент для pgvector и гибридного поиска</div>
+                    </div>
+                  </div>
+                  <span class="badge">Скоро</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="stage-card">
+              <div class="stage-head">
+                <h3 class="stage-title">Этап 1. Анатомия LLM и детерминированный слой</h3>
+                <span class="badge">Недели 1–2</span>
+              </div>
+              <p class="stage-desc">
+                Stateless LLM, агентный цикл <code>while</code>, Structured Outputs, Tool Calling, ретраи.
+                <em>Проект:</em> CLI-агент на чистом Python без фреймворков.
+              </p>
+            </article>
+
+            <article class="stage-card">
+              <div class="stage-head">
+                <h3 class="stage-title">Этап 2. Паттерны агентов и состояние</h3>
+                <span class="badge">Недели 3–4</span>
+              </div>
+              <p class="stage-desc">
+                Workflow vs Agent, Routing, Orchestrator-Workers, Evaluator-Optimizer, чекпоинты, Human-in-the-Loop,
+                <code>LangGraph</code> / <code>PydanticAI</code>.
+              </p>
+            </article>
+
+            <article class="stage-card">
+              <div class="stage-head">
+                <h3 class="stage-title">Этап 3. Память и Agentic RAG</h3>
+                <span class="badge">Недели 5–6</span>
+              </div>
+              <p class="stage-desc">
+                Бюджет контекста, типы памяти, чанкинг, гибридный поиск (векторы + BM25 + reranking), query rewriting,
+                <code>pgvector</code> / <code>Qdrant</code>.
+              </p>
+            </article>
+
+            <article class="stage-card">
+              <div class="stage-head">
+                <h3 class="stage-title">Этап 4. MCP, песочницы и безопасность</h3>
+                <span class="badge">Недели 7–8</span>
+              </div>
+              <p class="stage-desc">
+                Model Context Protocol (Client/Server/Tools/Resources), Docker-песочницы, OWASP for LLM, защита от prompt injection.
+              </p>
+            </article>
+
+            <article class="stage-card">
+              <div class="stage-head">
+                <h3 class="stage-title">Этап 5. Evals и Observability</h3>
+                <span class="badge">Недели 9–11</span>
+              </div>
+              <p class="stage-desc">
+                Трейсинг (OpenTelemetry / Langfuse), golden dataset, детерминированные проверки, LLM-as-a-Judge, регрессии в CI.
+              </p>
+            </article>
+
+            <article class="stage-card">
+              <div class="stage-head">
+                <h3 class="stage-title">Этап 6. Мультиагентные системы и Production</h3>
+                <span class="badge">Недели 12–14</span>
+              </div>
+              <p class="stage-desc">
+                Supervisor, Handoffs, Fan-out/Fan-in, очереди задач, идемпотентность, A/B-тестирование промптов.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section class="lesson-section" id="run">
+          <h2><span class="sec-num">RUN</span> Быстрый запуск</h2>
+          <p>
+            Страницу можно открывать двойным кликом по <code>course/index.html</code> или через локальный мини-сервер
+            из корня проекта (команда в PowerShell):
+          </p>
+          <div class="code-card">
+            <div class="code-header">
+              <span class="code-label">PowerShell</span>
+              <button class="copy-btn">Копировать</button>
+            </div>
+            <pre><code data-lang="bash">python -m http.server 8765 --directory course</code></pre>
+          </div>
+          <p style="font-size:0.9rem; color:var(--text-muted);">
+            Или просто запустите скрипт <code>.\serve_course.ps1</code> — он поднимет сервер на
+            <code>http://localhost:8765</code> и выведет ссылку.
+          </p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
